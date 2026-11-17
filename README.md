@@ -4,10 +4,22 @@ Proyecto grupal UAA - Sistema de gestión de bibliografía.
 Aplicación de escritorio en **Python + Tkinter** con base de datos **PostgreSQL**,
 según el Acta de Constitución del Proyecto (sección VII).
 
+> [!IMPORTANT]
+> **Instalá PostgreSQL antes de continuar.** El programa (tanto `app.py` como el `.exe`)
+> no funciona sin un servidor PostgreSQL en ejecución: no hay base de datos incluida.
+>
+> 1. Descargá el instalador desde https://www.postgresql.org/download/windows/
+>    (o ejecutá `winget install PostgreSQL.PostgreSQL.17`).
+> 2. En el instalador dejá marcados **PostgreSQL Server** y **pgAdmin 4**, usá el puerto
+>    **5432** y anotá la contraseña que elijas para el usuario **postgres**.
+> 3. Verificá que el servicio `postgresql-x64-17` esté *En ejecución* (Windows → Servicios).
+>
+> No hace falta crear la base `bibliografia`: el programa la crea al iniciar.
+
 ## Puesta en marcha (desarrollo)
 
-1. Instalar [Python 3.10+](https://www.python.org/) (marcar *Add Python to PATH*) y
-   [PostgreSQL](https://www.postgresql.org/download/windows/) con pgAdmin.
+1. Con PostgreSQL ya instalado (ver arriba), instalar [Python 3.10+](https://www.python.org/)
+   (marcar *Add Python to PATH*).
 2. Instalar dependencias:
    ```
    python -m pip install -r requirements-dev.txt
