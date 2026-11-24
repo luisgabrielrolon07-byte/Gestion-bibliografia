@@ -1,5 +1,6 @@
-"""Incremento 1: Facultad. Python 3 + Tkinter + PostgreSQL (psycopg)."""
+"""Gestión de bibliografía de las materias. Python 3 + Tkinter + PostgreSQL (psycopg)."""
 import configparser
+import subprocess
 import sys
 from pathlib import Path
 import tkinter as tk
@@ -7,6 +8,8 @@ from tkinter import ttk, messagebox
 
 import psycopg
 from psycopg import sql
+
+from pg_embebido import ErrorEmbebido, PostgresEmbebido, buscar_binarios
 
 # Carpeta del programa (junto al .exe cuando está empaquetado) y carpeta de recursos.
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
@@ -25,19 +28,48 @@ CREATE TABLE IF NOT EXISTS carreras (
     nombre VARCHAR(120) NOT NULL,
     facultad_id INTEGER REFERENCES facultades(id));
 CREATE UNIQUE INDEX IF NOT EXISTS carreras_codigo_uk ON carreras (upper(codigo));
+-- Módulo Materia: cada materia pertenece a una carrera.
+CREATE TABLE IF NOT EXISTS materias (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(20) NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    semestre INTEGER NOT NULL DEFAULT 1 CHECK (semestre BETWEEN 1 AND 12),
+    carrera_id INTEGER NOT NULL REFERENCES carreras(id));
+ALTER TABLE materias ADD COLUMN IF NOT EXISTS semestre INTEGER NOT NULL DEFAULT 1
+    CHECK (semestre BETWEEN 1 AND 12);
+ALTER TABLE materias ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE UNIQUE INDEX IF NOT EXISTS materias_carrera_codigo_uk ON materias (carrera_id, upper(codigo));
 '''
 
 
 def leer_config(path=None):
-    """Lee config.ini (sección [postgresql]). Los valores vacíos se omiten para que
-    libpq use sus variables de entorno (PGHOST, PGPASSWORD, ...) o sus valores por defecto."""
-    params = {'host': 'localhost', 'port': '5432', 'dbname': 'bibliografia', 'user': 'postgres',
-              'connect_timeout': '5'}
+    """Lee config.ini (sección [postgresql]); el archivo es opcional.
+    modo = integrado (por defecto): la app usa su propio PostgreSQL embebido.
+    modo = servidor: se conecta a un PostgreSQL ya instalado con host/port/user/password.
+    Los valores vacíos se omiten para que libpq use sus variables de entorno (PGHOST, ...)."""
+    params = {'modo': 'integrado', 'host': 'localhost', 'port': '5432', 'dbname': 'bibliografia',
+              'user': 'postgres', 'connect_timeout': '5'}
     parser = configparser.ConfigParser()
     parser.read(path or APP_DIR / 'config.ini', encoding='utf-8')
     if parser.has_section('postgresql'):
         params.update(parser['postgresql'])
-    return {k: v for k, v in params.items() if v.strip()}
+    return {k: v.strip() for k, v in params.items() if v.strip()}
+
+
+def preparar_conexion(config):
+    """Devuelve (parámetros de conexión, servidor embebido o None) según el modo."""
+    config = dict(config)
+    modo = config.pop('modo', 'integrado').lower()
+    if modo == 'servidor':
+        return config, None
+    if modo != 'integrado':
+        raise ValueError(f'modo desconocido en config.ini: {modo!r} (usar "integrado" o "servidor")')
+    bin_dir = buscar_binarios(RES_DIR, desarrollo=not getattr(sys, 'frozen', False))
+    if bin_dir is None:
+        raise ErrorEmbebido('No se encontraron los programas de PostgreSQL integrados.\n'
+                            'Ejecutá build.bat (o instalá PostgreSQL para desarrollar).')
+    servidor = PostgresEmbebido(bin_dir, dbname=config.get('dbname', 'bibliografia'))
+    return servidor.iniciar(), servidor
 
 
 def conectar(params):
@@ -120,32 +152,199 @@ class Repository:
         with self.db.transaction():
             self.db.execute('UPDATE carreras SET facultad_id=%s WHERE id=%s', (facultad, carrera))
 
+    # --- Módulo Materia ---
+    def materias(self, carrera=None):
+        return self.db.execute(
+            'SELECT m.id,m.codigo,m.nombre,m.semestre,c.nombre,m.activo FROM materias m '
+            'JOIN carreras c ON c.id=m.carrera_id '
+            'WHERE (%s::integer IS NULL OR m.carrera_id=%s) '
+            'ORDER BY c.nombre,m.semestre,m.nombre', (carrera, carrera)).fetchall()
+
+    def guardar_materia(self, codigo, nombre, semestre, carrera, ident=None):
+        codigo, nombre = codigo.strip().upper(), nombre.strip()
+        if not codigo or not nombre or not carrera:
+            raise ValueError('Completá código, nombre y carrera.')
+        try:
+            semestre = int(str(semestre).strip())
+        except ValueError:
+            raise ValueError('El semestre debe ser un número entre 1 y 12.') from None
+        if not 1 <= semestre <= 12:
+            raise ValueError('El semestre debe estar entre 1 y 12.')
+        if len(codigo) > 20 or len(nombre) > 120:
+            raise ValueError('Código: máximo 20 caracteres. Nombre: máximo 120.')
+        if not self.db.execute('SELECT 1 FROM carreras WHERE id=%s', (carrera,)).fetchone():
+            raise ValueError('Seleccioná una carrera existente.')
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO materias(codigo,nombre,semestre,carrera_id) VALUES (%s,%s,%s,%s)',
+                                    (codigo, nombre, semestre, carrera))
+                else:
+                    self.db.execute('UPDATE materias SET codigo=%s,nombre=%s,semestre=%s,carrera_id=%s WHERE id=%s',
+                                    (codigo, nombre, semestre, carrera, ident))
+        except psycopg.errors.UniqueViolation:
+            raise ValueError('Ese código ya existe en la carrera seleccionada.') from None
+
+    def estado_materia(self, ident, active):
+        with self.db.transaction():
+            self.db.execute('UPDATE materias SET activo=%s WHERE id=%s', (bool(active), ident))
+
+    def eliminar_materia(self, ident):
+        try:
+            with self.db.transaction():
+                borradas = self.db.execute('DELETE FROM materias WHERE id=%s', (ident,)).rowcount
+        except psycopg.errors.ForeignKeyViolation:
+            # Cuando exista el módulo Bibliografía, una materia con material asociado no se borra.
+            raise ValueError('No se puede eliminar: la materia tiene bibliografía asociada.') from None
+        if not borradas:
+            raise ValueError('La materia ya no existe.')
+
+
+# Módulos del Acta de Constitución (EDT 1.1 a 1.4). Los que no están listos
+# muestran el aviso "en desarrollo" hasta que se integre su incremento.
+MODULOS = [
+    ('facultad', 'Facultad', 'Facultades y asociación Facultad–Carrera', True),
+    ('materia', 'Materia', 'Carreras, materias y asociación Carrera–Materia', True),
+    ('material', 'Material', 'Autores, editoriales y material bibliográfico', False),
+    ('bibliografia', 'Bibliografía', 'Asociación Material–Materia, consulta y reporte', False),
+]
+
+
+FOTOS_DIR = RES_DIR / 'imagenes'
+SLIDE_MS = 4000  # cada cuánto cambia la foto (milisegundos)
+
+# Paleta de colores de la app. El amarillo es solo para acentos puntuales
+# (franja bajo el encabezado y contador del slideshow).
+OSCURO = '#2a2a2a'
+BLANCO = '#ffffff'
+ACENTO = '#ffd502'
+ROJO = '#d93235'
+PALETA = (OSCURO, BLANCO, ACENTO, ROJO)
+
+
+def aplicar_tema(root):
+    """Configura los estilos ttk de toda la app con la paleta."""
+    style = ttk.Style(root)
+    style.theme_use('clam')
+    plano = {'bordercolor': OSCURO, 'lightcolor': BLANCO, 'darkcolor': BLANCO}
+    style.configure('.', background=BLANCO, foreground=OSCURO, fieldbackground=BLANCO,
+                    troughcolor=BLANCO, focuscolor=OSCURO, insertcolor=OSCURO,
+                    selectbackground=ROJO, selectforeground=BLANCO, **plano)
+
+    def boton(nombre, fondo, texto, hover, texto_hover=BLANCO, **extra):
+        style.configure(nombre, background=fondo, foreground=texto, bordercolor=fondo,
+                        lightcolor=fondo, darkcolor=fondo, focuscolor=texto, **extra)
+        style.map(nombre, background=[('pressed', hover), ('active', hover)],
+                  foreground=[('pressed', texto_hover), ('active', texto_hover)],
+                  bordercolor=[('active', hover)], lightcolor=[('active', hover)], darkcolor=[('active', hover)])
+
+    boton('TButton', OSCURO, BLANCO, ROJO, padding=7)                  # botones comunes
+    boton('Modulo.TButton', ROJO, BLANCO, OSCURO, font=('Arial', 13, 'bold'), padding=(10, 12))
+    boton('Peligro.TButton', ROJO, BLANCO, OSCURO, padding=7)          # desactivar / quitar vínculo
+    boton('Header.TButton', BLANCO, OSCURO, ROJO, padding=7)           # botón sobre el encabezado oscuro
+
+    style.configure('Header.TFrame', background=OSCURO)
+    style.configure('Header.TLabel', background=OSCURO, foreground=BLANCO)
+    style.configure('Titulo.TLabel', background=OSCURO, foreground=BLANCO, font=('Arial', 20, 'bold'))
+    style.configure('Status.TLabel', background=OSCURO, foreground=BLANCO)
+
+    style.configure('Treeview', background=BLANCO, fieldbackground=BLANCO, foreground=OSCURO, rowheight=28, **plano)
+    style.map('Treeview', background=[('selected', ROJO)], foreground=[('selected', BLANCO)])
+    style.configure('Treeview.Heading', background=OSCURO, foreground=BLANCO, relief='flat',
+                    bordercolor=OSCURO, lightcolor=OSCURO, darkcolor=OSCURO)
+    style.map('Treeview.Heading', background=[('active', ROJO)])
+
+    style.configure('TNotebook', background=BLANCO, **plano)
+    style.configure('TNotebook.Tab', background=BLANCO, foreground=OSCURO, padding=(14, 6), **plano)
+    style.map('TNotebook.Tab', background=[('selected', OSCURO), ('active', ROJO)],
+              foreground=[('selected', BLANCO), ('active', BLANCO)],
+              padding=[('selected', (14, 6))], expand=[('selected', (0, 0, 0, 0))])
+
+    style.configure('TEntry', fieldbackground=BLANCO, foreground=OSCURO, **plano)
+    style.map('TEntry', bordercolor=[('focus', ROJO)], lightcolor=[('focus', ROJO)])
+    style.configure('TCombobox', fieldbackground=BLANCO, background=BLANCO, foreground=OSCURO,
+                    arrowcolor=OSCURO, **plano)
+    style.map('TCombobox', fieldbackground=[('readonly', BLANCO)], selectbackground=[('readonly', BLANCO)],
+              selectforeground=[('readonly', OSCURO)], bordercolor=[('focus', ROJO)])
+    root.option_add('*TCombobox*Listbox.background', BLANCO)
+    root.option_add('*TCombobox*Listbox.foreground', OSCURO)
+    root.option_add('*TCombobox*Listbox.selectBackground', ROJO)
+    root.option_add('*TCombobox*Listbox.selectForeground', BLANCO)
+
+    style.configure('TCheckbutton', background=BLANCO, foreground=OSCURO,
+                    indicatorbackground=BLANCO, indicatorforeground=BLANCO)
+    style.map('TCheckbutton', indicatorbackground=[('selected', ROJO)], background=[('active', BLANCO)])
+    style.configure('TScrollbar', background=OSCURO, troughcolor=BLANCO, arrowcolor=BLANCO,
+                    bordercolor=OSCURO, lightcolor=OSCURO, darkcolor=OSCURO)
+    style.map('TScrollbar', background=[('active', ROJO)])
+    style.configure('TLabelframe', background=BLANCO, **plano)
+    style.configure('TLabelframe.Label', background=BLANCO, foreground=OSCURO, font=('Arial', 10, 'bold'))
+    root.configure(background=BLANCO)
+    return style
+
+try:
+    from PIL import Image, ImageOps, ImageTk
+except ImportError:  # sin Pillow el menú funciona igual, pero sin fotos
+    Image = None
+
+
+def cargar_fotos(carpeta=None, max_size=(1920, 1080)):
+    """Devuelve las fotos .jpg/.png de la carpeta (ordenadas por nombre) como imágenes
+    de Pillow, ya giradas según su EXIF. Sin Pillow o sin fotos devuelve []."""
+    if Image is None:
+        return []
+    carpeta = Path(carpeta or FOTOS_DIR)
+    archivos = sorted(p for p in carpeta.glob('*') if p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
+    fotos = []
+    for archivo in archivos:
+        try:
+            with Image.open(archivo) as im:
+                fotos.append(ImageOps.contain(ImageOps.exif_transpose(im).convert('RGB'), max_size))
+        except OSError:
+            continue  # archivo dañado: se omite
+    return fotos
+
 
 class App(tk.Tk):
-    def __init__(self, repo):
+    def __init__(self, repo, servidor=None, info_base=''):
         super().__init__()
-        self.title('Bibliografía universitaria · Módulo Facultad')
-        self.geometry('1000x680')
-        self.minsize(800,580)
+        self.servidor = servidor
+        self.title('Bibliografía universitaria')
+        self.geometry('1000x760')
+        self.minsize(820,760)
         self.repo = repo
         self.selected = None
-        style=ttk.Style(self)
-        style.theme_use('clam')
-        style.configure('TButton',padding=7)
-        style.configure('Treeview',rowheight=28)
+        aplicar_tema(self)
         menu=tk.Menu(self)
         modules=tk.Menu(menu,tearoff=False)
-        modules.add_command(label='Facultades',command=lambda:self.tabs.select(0))
-        modules.add_command(label='Asociación Facultad–Carrera',command=lambda:self.tabs.select(1))
+        modules.add_command(label='Inicio (menú principal)',accelerator='Esc',command=self.show_home)
+        modules.add_separator()
+        modules.add_command(label='Facultad · Facultades',command=lambda:self.show_facultad(0))
+        modules.add_command(label='Facultad · Asociación Facultad–Carrera',command=lambda:self.show_facultad(1))
+        modules.add_command(label='Materia · Materias',command=lambda:self.show_materia(0))
+        for key,name,_,ready in MODULOS:
+            if not ready:
+                modules.add_command(label=f'{name} (en desarrollo)',command=lambda n=name:self.en_desarrollo(n))
         modules.add_separator()
         modules.add_command(label='Salir',command=self.close)
         menu.add_cascade(label='Menú principal',menu=modules)
         menu.add_command(label='Manual de usuario (F1)',command=self.help)
         self.config(menu=menu)
         self.bind('<F1>',lambda e:self.help())
-        ttk.Label(self,text='Gestión de bibliografía de las materias',font=('Arial',20,'bold')).pack(anchor='w',padx=22,pady=(20,4))
-        ttk.Label(self,text='Incremento 1 · Luis Rolón · Facultad').pack(anchor='w',padx=22,pady=(0,16))
-        self.tabs=ttk.Notebook(self)
+        self.bind('<Escape>',lambda e:self.show_home())
+        hdr=ttk.Frame(self,style='Header.TFrame',padding=(22,16,22,12)); hdr.pack(fill='x')
+        ttk.Label(hdr,text='Gestión de bibliografía de las materias',style='Titulo.TLabel').pack(anchor='w')
+        header=ttk.Frame(hdr,style='Header.TFrame'); header.pack(fill='x',pady=(4,0))
+        self.subtitle=tk.StringVar()
+        ttk.Label(header,textvariable=self.subtitle,style='Header.TLabel').pack(side='left')
+        self.back=ttk.Button(header,text='← Menú principal (Esc)',style='Header.TButton',command=self.show_home)
+        tk.Frame(self,height=4,bg=ACENTO).pack(fill='x')  # acento amarillo bajo el encabezado
+        self.status=tk.StringVar(value='Listo. F1 abre la ayuda de la pantalla actual.'+(f'  ·  {info_base}' if info_base else ''))
+        ttk.Label(self,textvariable=self.status,padding=12,style='Status.TLabel').pack(side='bottom',fill='x')
+        self.build_home()
+        # Módulo Facultad
+        self.module=ttk.Frame(self)
+        self.tabs=ttk.Notebook(self.module)
         self.tabs.pack(fill='both',expand=True,padx=20,pady=8)
         self.fac=ttk.Frame(self.tabs,padding=16)
         self.links=ttk.Frame(self.tabs,padding=16)
@@ -153,13 +352,120 @@ class App(tk.Tk):
         self.tabs.add(self.links,text='Facultad y carreras')
         self.build_fac()
         self.build_links()
-        self.status=tk.StringVar(value='Listo. F1 abre la ayuda de la pantalla actual.')
-        ttk.Label(self,textvariable=self.status,padding=12).pack(fill='x')
+        # Módulo Materia
+        self.materia_selected=None
+        self.module_mat=ttk.Frame(self)
+        self.tabs_mat=ttk.Notebook(self.module_mat)
+        self.tabs_mat.pack(fill='both',expand=True,padx=20,pady=8)
+        self.mat=ttk.Frame(self.tabs_mat,padding=16)
+        self.tabs_mat.add(self.mat,text='Materias')
+        self.build_mat()
         self.refresh()
+        self.show_home()
         self.protocol('WM_DELETE_WINDOW',self.close)
+
+    def build_home(self):
+        self.home=ttk.Frame(self,padding=(20,14,20,8))
+        # Botones de los módulos en una fila, de izquierda a derecha.
+        bar=ttk.Frame(self.home); bar.pack(fill='x')
+        abrir={'facultad':lambda:self.show_facultad(0),'materia':lambda:self.show_materia(0)}
+        for i,(key,name,desc,ready) in enumerate(MODULOS):
+            cell=ttk.Frame(bar); cell.grid(row=0,column=i,sticky='nsew',padx=6)
+            command=abrir[key] if ready else (lambda n=name:self.en_desarrollo(n))
+            ttk.Button(cell,text=f'{i+1}. {name}',style='Modulo.TButton',command=command).pack(fill='x')
+            ttk.Label(cell,text='Disponible' if ready else 'En desarrollo').pack(pady=(4,0))
+            bar.columnconfigure(i,weight=1,uniform='mod')
+        self.build_slideshow()
+
+    def build_slideshow(self):
+        """Slideshow con las fotos del equipo (carpeta imagenes/). Ocupa todo el espacio
+        libre del menú, se adapta al tamaño de la ventana y cambia cada SLIDE_MS ms.
+        Clic en la foto o flechas ← → del teclado para pasar de foto a mano."""
+        self.slides=cargar_fotos()
+        self.slide=0
+        self.slide_job=self.resize_job=None
+        self.slide_photo=None
+        if not self.slides:
+            return
+        self.stage=tk.Frame(self.home,bg=OSCURO)
+        self.stage.pack(fill='both',expand=True,pady=(12,0))
+        self.slide_label=tk.Label(self.stage,bg=OSCURO,cursor='hand2')
+        self.slide_label.place(relx=.5,rely=.5,anchor='center')
+        self.slide_caption=tk.Label(self.stage,bg=OSCURO,fg=ACENTO,font=('Arial',10,'bold'),padx=10,pady=4)
+        self.slide_caption.place(relx=1,rely=1,anchor='se')
+        for widget in (self.stage,self.slide_label):
+            widget.bind('<Button-1>',lambda e:self.show_slide(1))
+        self.stage.bind('<Configure>',self.on_stage_resize)
+        self.bind('<Left>',lambda e:self.screen=='home' and self.show_slide(-1))
+        self.bind('<Right>',lambda e:self.screen=='home' and self.show_slide(1))
+        self.show_slide(0)
+
+    def on_stage_resize(self,event=None):
+        if self.resize_job:
+            self.after_cancel(self.resize_job)
+        self.resize_job=self.after(60,self.render_slide)  # espera a que termine de cambiar el tamaño
+
+    def render_slide(self,width=None,height=None):
+        """Dibuja la foto actual lo más grande posible dentro del área, sin deformarla."""
+        self.resize_job=None
+        width=width or self.stage.winfo_width()
+        height=height or self.stage.winfo_height()
+        if width<20 or height<20:
+            return
+        foto=ImageOps.contain(self.slides[self.slide],(width,height))
+        self.slide_photo=ImageTk.PhotoImage(foto)  # guardar la referencia: si no, Tk la borra
+        self.slide_label.configure(image=self.slide_photo)
+
+    def show_slide(self,step=1):
+        if not self.slides:
+            return
+        if self.slide_job:
+            self.after_cancel(self.slide_job)
+        self.slide=(self.slide+step)%len(self.slides)
+        self.render_slide()
+        self.slide_caption.configure(text=f'Equipo del proyecto · {self.slide+1} / {len(self.slides)}')
+        self.slide_job=self.after(SLIDE_MS,self.show_slide)
+
+    def destroy(self):
+        for job in ('slide_job','resize_job'):
+            if getattr(self,job,None):
+                self.after_cancel(getattr(self,job))
+                setattr(self,job,None)
+        super().destroy()
+
+    def _pantallas(self):
+        return {'home':self.home,'facultad':self.module,'materia':self.module_mat}
+
+    def _mostrar(self,screen,titulo):
+        for frame in self._pantallas().values():
+            frame.pack_forget()
+        self._pantallas()[screen].pack(fill='both',expand=True,pady=8)
+        if screen=='home':
+            self.back.pack_forget()
+        else:
+            self.back.pack(side='right')
+        self.screen=screen
+        self.subtitle.set(titulo)
+        self.title(f'Bibliografía universitaria · {titulo}')
+
+    def show_home(self):
+        self._mostrar('home','Menú principal')
+
+    def show_facultad(self,tab=0):
+        self._mostrar('facultad','Facultad')
+        self.tabs.select(tab)
+
+    def show_materia(self,tab=0):
+        self._mostrar('materia','Materia')
+        self.tabs_mat.select(tab)
+
+    def en_desarrollo(self,name):
+        messagebox.showinfo('En desarrollo',f'El módulo {name} está en desarrollo.\nEstará disponible en un próximo incremento.',parent=self)
 
     def close(self):
         self.repo.close()
+        if self.servidor:
+            self.servidor.detener()
         self.destroy()
 
     def run(self, action):
@@ -189,7 +495,7 @@ class App(tk.Tk):
         buttons=ttk.Frame(self.fac); buttons.pack(fill='x')
         ttk.Button(buttons,text='Nuevo / limpiar',command=self.clear).pack(side='left')
         ttk.Button(buttons,text='Guardar',command=lambda:self.run(self.save)).pack(side='left',padx=6)
-        ttk.Button(buttons,text='Desactivar',command=lambda:self.change_state(False)).pack(side='left')
+        ttk.Button(buttons,text='Desactivar',style='Peligro.TButton',command=lambda:self.change_state(False)).pack(side='left')
         ttk.Button(buttons,text='Reactivar',command=lambda:self.change_state(True)).pack(side='left',padx=6)
         ttk.Label(self.fac,text='La baja lógica conserva la facultad y sus vínculos con carreras.').pack(anchor='w',pady=10)
 
@@ -232,7 +538,7 @@ class App(tk.Tk):
         self.faculty_box=ttk.Combobox(row,state='readonly',width=55)
         self.faculty_box.pack(side='left')
         ttk.Button(row,text='Asociar / cambiar',command=lambda:self.run(lambda:self.link(False))).pack(side='left',padx=8)
-        ttk.Button(row,text='Quitar vínculo',command=lambda:self.run(lambda:self.link(True))).pack(side='left')
+        ttk.Button(row,text='Quitar vínculo',style='Peligro.TButton',command=lambda:self.run(lambda:self.link(True))).pack(side='left')
         seed=ttk.LabelFrame(self.links,text='Registro mínimo de carreras para probar la asociación',padding=10)
         seed.pack(fill='x',pady=15)
         self.cc=tk.StringVar(); self.cn=tk.StringVar()
@@ -266,30 +572,135 @@ class App(tk.Tk):
         self.career_tree.delete(*self.career_tree.get_children())
         for ident,code,name,faculty,active in self.repo.carreras():
             self.career_tree.insert('','end',iid=str(ident),values=(code,name,faculty or 'Sin vínculo',('Activa' if active else 'Inactiva') if faculty else '—'))
+        self.refresh_materias()
+
+    # --- Módulo Materia ---
+    def build_mat(self):
+        ttk.Label(self.mat,text='Registro y gestión de materias por carrera.').pack(anchor='w')
+        self.materia_tree=self.table(self.mat,('Código','Semestre','Materia','Carrera','Estado'))
+        self.materia_tree.bind('<<TreeviewSelect>>',self.select_materia)
+        form=ttk.Frame(self.mat); form.pack(fill='x',pady=12)
+        self.mc=tk.StringVar(); self.mn=tk.StringVar(); self.ms=tk.StringVar()
+        for col,texto in enumerate(('Código *','Semestre *','Materia *','Carrera *')):
+            ttk.Label(form,text=texto).grid(row=0,column=col,sticky='w',padx=(0 if col==0 else 10,0))
+        ttk.Entry(form,textvariable=self.mc,width=15).grid(row=1,column=0)
+        ttk.Entry(form,textvariable=self.ms,width=8).grid(row=1,column=1,padx=(10,0))
+        ttk.Entry(form,textvariable=self.mn,width=40).grid(row=1,column=2,padx=(10,0))
+        self.materia_box=ttk.Combobox(form,state='readonly',width=40)
+        self.materia_box.grid(row=1,column=3,padx=(10,0))
+        buttons=ttk.Frame(self.mat); buttons.pack(fill='x')
+        ttk.Button(buttons,text='Nuevo / limpiar',command=self.clear_materia).pack(side='left')
+        ttk.Button(buttons,text='Guardar materia',command=lambda:self.run(self.save_materia)).pack(side='left',padx=6)
+        ttk.Button(buttons,text='Desactivar',style='Peligro.TButton',command=lambda:self.change_state_materia(False)).pack(side='left')
+        ttk.Button(buttons,text='Reactivar',command=lambda:self.change_state_materia(True)).pack(side='left',padx=6)
+        ttk.Button(buttons,text='Eliminar',style='Peligro.TButton',command=self.delete_materia).pack(side='left')
+        ttk.Label(self.mat,text='El semestre va de 1 a 12. El código no se repite dentro de una misma carrera.').pack(anchor='w',pady=10)
+
+    def select_materia(self,event=None):
+        selected=self.materia_tree.selection()
+        if not selected:
+            return
+        values=self.materia_tree.item(selected[0],'values')
+        self.materia_selected=int(selected[0])
+        self.mc.set(values[0]); self.ms.set(values[1]); self.mn.set(values[2])
+        for i,carrera in enumerate(self.materia_box['values']):
+            if carrera.endswith(f'· {values[3]}'):
+                self.materia_box.current(i)
+                break
+
+    def clear_materia(self):
+        self.materia_selected=None
+        self.mc.set(''); self.mn.set(''); self.ms.set('')
+        self.materia_box.set('')
+        self.materia_tree.selection_remove(self.materia_tree.selection())
+
+    def save_materia(self):
+        idx=self.materia_box.current()
+        if idx<0:
+            raise ValueError('Seleccioná una carrera.')
+        self.repo.guardar_materia(self.mc.get(),self.mn.get(),self.ms.get(),
+                                  self.materia_carrera_ids[idx],self.materia_selected)
+        self.clear_materia()
+
+    def change_state_materia(self,active):
+        if self.materia_selected is None:
+            messagebox.showinfo('Seleccioná una materia','Primero seleccioná una fila de la tabla.',parent=self)
+            return
+        ident=self.materia_selected
+        if messagebox.askyesno('Confirmación',('¿Reactivar' if active else '¿Desactivar')+' la materia seleccionada?',parent=self):
+            self.run(lambda:self.repo.estado_materia(ident,active))
+            self.clear_materia()
+
+    def delete_materia(self):
+        if self.materia_selected is None:
+            messagebox.showinfo('Seleccioná una materia','Primero seleccioná una fila de la tabla.',parent=self)
+            return
+        ident=self.materia_selected
+        codigo,_,nombre,carrera=self.materia_tree.item(str(ident),'values')[:4]
+        if messagebox.askyesno('Confirmación',f'¿Eliminar la materia {codigo} · {nombre} ({carrera})?\n'
+                               'Esta acción no se puede deshacer.',icon='warning',parent=self):
+            self.run(lambda:self.repo.eliminar_materia(ident))
+            self.clear_materia()
+
+    def refresh_materias(self):
+        self.materia_tree.delete(*self.materia_tree.get_children())
+        carreras=self.repo.carreras()
+        self.materia_carrera_ids=[c[0] for c in carreras]
+        self.materia_box['values']=[f'{c[1]} · {c[2]}' for c in carreras]
+        for ident,codigo,nombre,semestre,carrera,*resto in self.repo.materias():
+            activa=resto[0] if resto else True
+            self.materia_tree.insert('','end',iid=str(ident),values=(codigo,semestre,nombre,carrera,'Activa' if activa else 'Inactiva'))
 
     def help(self):
-        win=tk.Toplevel(self); win.title('Manual de usuario · F1'); win.geometry('720x520')
-        text=tk.Text(win,wrap='word',padx=20,pady=20,font=('Arial',12))
+        win=tk.Toplevel(self,bg=BLANCO); win.title('Manual de usuario · F1'); win.geometry('720x520')
+        text=tk.Text(win,wrap='word',padx=20,pady=20,font=('Arial',12),bg=BLANCO,fg=OSCURO,relief='flat')
         text.pack(fill='both',expand=True)
-        section='FACULTADES' if self.tabs.index(self.tabs.select())==0 else 'ASOCIACIONES'
+        if self.screen=='home':
+            section='MENÚ PRINCIPAL'
+        elif self.screen=='materia':
+            section='MATERIAS'
+        else:
+            section='FACULTADES' if self.tabs.index(self.tabs.select())==0 else 'ASOCIACIONES'
         text.insert('1.0',f'AYUDA DE {section}\n\n'+(RES_DIR/'MANUAL.txt').read_text(encoding='utf-8'))
         text.config(state='disabled')
 
 
+def _pantalla_inicio():
+    """Ventanita que se muestra mientras arranca la base (la primera vez tarda unos segundos)."""
+    root = tk.Tk(); root.overrideredirect(True); root.configure(bg=OSCURO)
+    w, h = 420, 120
+    root.geometry(f'{w}x{h}+{(root.winfo_screenwidth()-w)//2}+{(root.winfo_screenheight()-h)//2}')
+    tk.Label(root, text='Gestión de bibliografía de las materias', bg=OSCURO, fg=BLANCO,
+             font=('Arial', 13, 'bold')).pack(pady=(28, 6))
+    tk.Label(root, text='Iniciando la base de datos…', bg=OSCURO, fg=ACENTO, font=('Arial', 10)).pack()
+    root.update()
+    return root
+
+
 def main():
-    params = leer_config()
+    config = leer_config()
+    splash = _pantalla_inicio()
+    servidor = None
     try:
+        params, servidor = preparar_conexion(config)
         repo = Repository(params)
-    except psycopg.Error as exc:
-        root = tk.Tk(); root.withdraw()
-        messagebox.showerror(
-            'No se pudo conectar a PostgreSQL',
-            f'Servidor: {params.get("host")}:{params.get("port")} · Base: {params.get("dbname")} · Usuario: {params.get("user")}\n\n'
-            f'{exc}\n\nVerificá que PostgreSQL esté en ejecución y revisá config.ini '
-            f'(copiá config.example.ini como config.ini junto al programa).')
-        root.destroy()
+    except (psycopg.Error, ErrorEmbebido, ValueError, OSError, subprocess.SubprocessError) as exc:
+        if servidor:
+            servidor.detener()
+        splash.withdraw()
+        if config.get('modo', 'integrado') == 'servidor':
+            detalle = (f'Servidor: {config.get("host")}:{config.get("port")} · Base: {config.get("dbname")} · '
+                       f'Usuario: {config.get("user")}\n\n{exc}\n\nVerificá que PostgreSQL esté en ejecución '
+                       f'y revisá config.ini, o quitá "modo = servidor" para usar la base integrada.')
+        else:
+            detalle = f'{exc}'
+        messagebox.showerror('No se pudo abrir la base de datos', detalle, parent=splash)
+        splash.destroy()
         return 1
-    App(repo).mainloop()
+    splash.destroy()
+    info = (f'Base de datos integrada · puerto {servidor.puerto}' if servidor
+            else f'Servidor PostgreSQL {params.get("host")}:{params.get("port")}')
+    App(repo, servidor, info).mainloop()
     return 0
 
 

@@ -1,14 +1,22 @@
-MANUAL DE USUARIO — INCREMENTO 1 / FACULTAD
-Responsable: Luis Rolón
+MANUAL DE USUARIO — GESTIÓN DE BIBLIOGRAFÍA DE LAS MATERIAS
 
 1. INICIO
-Requisito: PostgreSQL instalado y en ejecución (incluye pgAdmin).
-Usuario final: descargar GestionBibliografia.exe desde Releases de GitHub.
-Copiar config.example.ini como config.ini junto al .exe y escribir la
-contraseña del usuario postgres. Hacer doble clic en el .exe. No requiere
-instalar Python. Si la base "bibliografia" no existe, se crea sola.
-Desarrollo: python -m pip install -r requirements.txt y luego
-INICIAR_WINDOWS.bat o python app.py (config.ini junto a app.py).
+Descargar GestionBibliografia.zip desde Releases de GitHub, extraer la
+carpeta completa y hacer doble clic en GestionBibliografia.exe.
+No hay que instalar nada: Python y PostgreSQL vienen integrados.
+La primera vez tarda unos segundos porque crea la base de datos; después
+abre enseguida. No mover el .exe fuera de su carpeta (usa _internal).
+
+MENÚ PRINCIPAL
+Al abrir el programa se muestra el Menú principal. Arriba, de izquierda a
+derecha, están los botones de los cuatro módulos: 1. Facultad, 2. Materia,
+3. Material y 4. Bibliografía. Facultad y Materia están disponibles. Los
+demás muestran el aviso "En desarrollo" hasta que se integre su módulo.
+Debajo, ocupando el resto de la pantalla, pasan las fotos del equipo del
+proyecto: cambian solas cada 4 segundos. Para pasarlas a mano, hacer clic
+en la foto o usar las flechas izquierda y derecha del teclado.
+Para volver al menú desde un módulo, pulsar "← Menú principal", la tecla
+Esc o Menú principal > Inicio.
 
 2. REGISTRAR FACULTAD
 En Facultades, pulsar Nuevo / limpiar. Escribir código y nombre y Guardar.
@@ -34,19 +42,36 @@ la asociación. Se puede reasignar una carrera a otra facultad activa.
 Si se desactiva una facultad, sus vínculos se conservan y se indica su estado.
 
 6. AYUDA Y GUARDADO
-F1 abre este manual desde cualquiera de las dos pantallas. También se accede
-desde el menú principal. Los cambios se guardan automáticamente en la
-base PostgreSQL indicada en config.ini. Para respaldo usar pgAdmin
-(clic derecho en la base > Backup). Las tablas se crean al iniciar.
+F1 abre este manual desde cualquier pantalla. También se accede desde el
+menú principal. Los cambios se guardan automáticamente en la base
+PostgreSQL integrada, en la carpeta del usuario:
+%LOCALAPPDATA%\GestionBibliografia\pgdata (cada PC tiene sus datos).
+La app inicia la base al abrirse y la detiene al cerrarse. Mientras está
+abierta, la barra inferior muestra el puerto: pgAdmin puede conectarse a
+127.0.0.1 con ese puerto y el usuario postgres para respaldos.
+Opcional: para usar un PostgreSQL ya instalado, crear config.ini junto al
+.exe con "modo = servidor" y los datos de conexión (ver config.example.ini).
 La aplicación se entrega vacía: los ejemplos se cargan manualmente.
 
+MATERIAS
+En el módulo Materia se registran las materias de cada carrera. Completar
+código, semestre (de 1 a 12), nombre de la materia y elegir la carrera, y
+pulsar Guardar materia. Para modificar, seleccionar una fila, cambiar los
+datos y Guardar materia. Desactivar da de baja lógica la materia (queda
+en la tabla como Inactiva) y Reactivar la vuelve a activar. Para eliminar, seleccionar una fila, pulsar
+Eliminar y confirmar: la materia se borra definitivamente (no se puede
+deshacer). Nuevo / limpiar inicia otra alta. El código no se
+repite dentro de una misma carrera, pero dos carreras pueden usar el mismo.
+Las carreras se registran en Facultad > Facultad y carreras.
+
 7. ALCANCE E INTEGRACIÓN
-Aplicación de escritorio, no sitio web. Incluye Facultad y la asociación
-Facultad–Carrera. No incluye los otros tres módulos ni reportes bibliográficos.
+Aplicación de escritorio, no sitio web. Incluye Facultad (con la asociación
+Facultad–Carrera) y Materia. Material y Bibliografía están en desarrollo.
 El equipo debe reutilizar las tablas y acordar cambios de esquema antes de
 integrar. Repository separa las operaciones de datos de la interfaz.
 Tablas (PostgreSQL): facultades(id,codigo,nombre,activo),
-carreras(id,codigo,nombre,facultad_id). Códigos únicos sin distinguir
+carreras(id,codigo,nombre,facultad_id),
+materias(id,codigo,nombre,semestre,carrera_id). Códigos únicos sin distinguir
 mayúsculas (índice sobre upper(codigo)); facultad_id es clave foránea.
 El primer incremento deja facultad_id nulo al quitar una asociación,
 según PB-03; el módulo 2 deberá exigir facultad al completar sus carreras.

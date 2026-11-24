@@ -9,17 +9,23 @@ import uuid
 import psycopg
 from psycopg import sql
 
-from app import Repository, conectar, leer_config
+from app import ErrorEmbebido, Repository, conectar, leer_config, preparar_conexion
 
 
 class DatosTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.params = leer_config()
+        cls.servidor = None
         try:
+            cls.params, cls.servidor = preparar_conexion(leer_config())
             conectar(cls.params).close()
-        except psycopg.OperationalError as exc:
+        except (psycopg.OperationalError, ErrorEmbebido) as exc:
             raise unittest.SkipTest(f'PostgreSQL no disponible: {exc}')
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.servidor:
+            cls.servidor.detener()
 
     def setUp(self):
         self.schema = 'test_' + uuid.uuid4().hex[:8]
@@ -66,6 +72,41 @@ class DatosTest(unittest.TestCase):
     def test_limites_de_longitud(self):
         with self.assertRaises(ValueError): self.repo.guardar('X' * 21, 'Nombre')
         with self.assertRaises(ValueError): self.repo.carrera('C', 'N' * 121)
+
+    def test_materias(self):
+        r = self.repo
+        r.carrera('INF', 'Informática'); r.carrera('ADM', 'Administración')
+        ids = {c[1]: c[0] for c in r.carreras()}  # código -> id
+        inf, adm = ids['INF'], ids['ADM']
+        r.guardar_materia('alg1', 'Algoritmos I', '1', inf)
+        self.assertEqual(r.materias()[0][1:5], ('ALG1', 'Algoritmos I', 1, 'Informática'))
+        # mismo código en otra carrera: permitido; en la misma carrera: no
+        r.guardar_materia('ALG1', 'Álgebra', 2, adm)
+        with self.assertRaises(ValueError): r.guardar_materia('Alg1', 'Otra', 3, inf)
+        # validaciones
+        with self.assertRaises(ValueError): r.guardar_materia('X', 'Y', 'dos', inf)
+        with self.assertRaises(ValueError): r.guardar_materia('X', 'Y', 13, inf)
+        with self.assertRaises(ValueError): r.guardar_materia('', 'Y', 1, inf)
+        with self.assertRaises(ValueError): r.guardar_materia('X', 'Y', 1, 9999)
+        # modificación y filtro por carrera
+        ident = r.materias(inf)[0][0]
+        r.guardar_materia('ALG1', 'Algoritmos y Estructuras', 2, inf, ident)
+        self.assertEqual(r.materias(inf)[0][2:4], ('Algoritmos y Estructuras', 2))
+        self.assertEqual(len(r.materias()), 2)
+
+    def test_eliminar_materia(self):
+        r = self.repo
+        r.carrera('INF', 'Informática')
+        inf = r.carreras()[0][0]
+        r.guardar_materia('ALG1', 'Algoritmos I', 1, inf)
+        r.guardar_materia('PRO1', 'Programación I', 1, inf)
+        ident = [m[0] for m in r.materias() if m[1] == 'ALG1'][0]
+        r.eliminar_materia(ident)
+        self.assertEqual([m[1] for m in r.materias()], ['PRO1'])
+        with self.assertRaises(ValueError): r.eliminar_materia(ident)  # ya no existe
+        # después de eliminarla, el código vuelve a estar disponible
+        r.guardar_materia('ALG1', 'Algoritmos I', 1, inf)
+        self.assertEqual(len(r.materias()), 2)
 
 
 if __name__ == '__main__':

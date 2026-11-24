@@ -2,32 +2,57 @@
 Proyecto grupal UAA - Sistema de gestión de bibliografía.
 
 Aplicación de escritorio en **Python + Tkinter** con base de datos **PostgreSQL**,
-según el Acta de Constitución del Proyecto (sección VII).
+según el Acta de Constitución del Proyecto (sección VII). PostgreSQL viene **integrado**
+en la app: el usuario final no instala nada.
+
+## Para usar la app
+
+1. Descargá `GestionBibliografia.zip` desde **Releases** en GitHub.
+2. Extraé la carpeta completa y abrí `GestionBibliografia.exe`.
+
+La primera vez tarda unos segundos porque crea la base de datos en
+`%LOCALAPPDATA%\GestionBibliografia\pgdata`. La app inicia PostgreSQL al abrirse y lo
+detiene al cerrarse.
+
+## Para desarrollar (integrantes del grupo)
 
 > [!IMPORTANT]
-> **Instalá PostgreSQL antes de continuar.** El programa (tanto `app.py` como el `.exe`)
-> no funciona sin un servidor PostgreSQL en ejecución: no hay base de datos incluida.
+> **Instalá PostgreSQL antes de continuar.** Para desarrollar y para generar la build hace
+> falta PostgreSQL en tu PC: la app usa sus programas (`postgres`, `initdb`, `pg_ctl`) para la
+> base integrada, y `build.bat` los copia dentro del ejecutable.
 >
 > 1. Descargá el instalador desde https://www.postgresql.org/download/windows/
 >    (o ejecutá `winget install PostgreSQL.PostgreSQL.17`).
-> 2. En el instalador dejá marcados **PostgreSQL Server** y **pgAdmin 4**, usá el puerto
->    **5432** y anotá la contraseña que elijas para el usuario **postgres**.
-> 3. Verificá que el servicio `postgresql-x64-17` esté *En ejecución* (Windows → Servicios).
+> 2. En el instalador dejá marcados **PostgreSQL Server** y **pgAdmin 4**.
 >
-> No hace falta crear la base `bibliografia`: el programa la crea al iniciar.
+> No hace falta crear ninguna base ni configurar contraseñas: la app crea su propia base.
 
-## Puesta en marcha (desarrollo)
-
-1. Con PostgreSQL ya instalado (ver arriba), instalar [Python 3.10+](https://www.python.org/)
-   (marcar *Add Python to PATH*).
-2. Instalar dependencias:
+1. Instalá [Python 3.10+](https://www.python.org/) (marcá *Add Python to PATH*).
+2. Instalá las dependencias:
    ```
    python -m pip install -r requirements-dev.txt
    ```
-3. Copiar `config.example.ini` como `config.ini` y completar la contraseña de `postgres`.
-   `config.ini` no se sube a GitHub. La base `bibliografia` y sus tablas se crean solas.
-4. Abrir `GestionBibliografia.sln` en **Visual Studio Community** (workload *Desarrollo de Python*)
-   y ejecutar con F5, o usar VS Code / `python app.py`.
+3. Abrí `GestionBibliografia.sln` en **Visual Studio Community** (workload *Desarrollo de Python*)
+   y ejecutá con F5, o usá VS Code / `python app.py`.
+
+### Modo de base de datos (`config.ini`, opcional)
+
+Sin `config.ini` la app usa la base **integrada**. Si preferís trabajar contra un PostgreSQL ya
+instalado (por ejemplo, para verlo siempre en pgAdmin), creá `config.ini` junto a `app.py`:
+
+```ini
+[postgresql]
+modo = servidor
+host = localhost
+port = 5432
+dbname = bibliografia
+user = postgres
+password = tu_contraseña
+```
+
+`config.ini` no se sube a GitHub. Con la base integrada, pgAdmin también puede conectarse
+mientras la app está abierta: host `127.0.0.1`, el puerto que muestra la barra inferior y el
+usuario `postgres`.
 
 ## Pruebas
 
@@ -35,26 +60,32 @@ según el Acta de Constitución del Proyecto (sección VII).
 python -m unittest -v
 ```
 
-Las pruebas usan la conexión de `config.ini`, pero trabajan en un esquema temporal que se
-borra al terminar. Si PostgreSQL no está disponible, se omiten. En Visual Studio aparecen en el
+Las pruebas de datos trabajan en esquemas temporales que se borran al terminar, y las del
+PostgreSQL integrado crean un clúster en una carpeta temporal. En Visual Studio aparecen en el
 Explorador de pruebas.
 
-## Ejecutable (Definición de Hecho)
+## Build (Definición de Hecho)
 
 ```
 build.bat
 ```
 
-Genera `dist\GestionBibliografia.exe` con Python y todas las bibliotecas incluidas (PyInstaller).
-`dist/` no se versiona: el `.exe` se publica como **Release** en GitHub. Para usarlo solo hace
-falta PostgreSQL en ejecución y un `config.ini` junto al `.exe`.
+1. `preparar_pgsql.py` copia de tu PostgreSQL instalado solo lo necesario (~65 MB) a `pgsql/`.
+2. PyInstaller genera la carpeta `dist\GestionBibliografia\` con el `.exe`, Python, las
+   bibliotecas, las fotos y PostgreSQL.
+3. Se crea `dist\GestionBibliografia.zip` para publicar como **Release** en GitHub.
+
+`dist/`, `build/` y `pgsql/` no se versionan.
 
 ## Estructura
 
 | Archivo | Contenido |
 |---|---|
-| `app.py` | Interfaz (`App`) y capa de datos (`Repository`) |
-| `test_datos.py` | Pruebas unitarias de la capa de datos |
+| `app.py` | Interfaz (`App`), capa de datos (`Repository`) y arranque |
+| `pg_embebido.py` | PostgreSQL integrado: crea, inicia y detiene el servidor local |
+| `preparar_pgsql.py` | Copia los programas de PostgreSQL para la build |
+| `test_datos.py`, `test_menu.py`, `test_embebido.py` | Pruebas unitarias |
 | `MANUAL.txt` | Manual de usuario (se abre con F1) |
+| `imagenes/` | Fotos del equipo para el Menú Principal |
 | `bibliografia.spec`, `build.bat` | Empaquetado con PyInstaller |
 | `GestionBibliografia.sln`, `.pyproj` | Solución de Visual Studio |

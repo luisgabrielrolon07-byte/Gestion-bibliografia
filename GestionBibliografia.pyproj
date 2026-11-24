@@ -27,9 +27,17 @@
   <ItemGroup>
     <Compile Include="app.py" />
     <Compile Include="test_datos.py" />
+    <Compile Include="test_menu.py" />
+    <Compile Include="test_embebido.py" />
+    <Compile Include="pg_embebido.py" />
+    <Compile Include="preparar_pgsql.py" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="MANUAL.txt" />
+    <Folder Include="imagenes\" />
+    <Content Include="imagenes\equipo_1.jpg" />
+    <Content Include="imagenes\equipo_2.jpg" />
+    <Content Include="imagenes\equipo_3.jpg" />
     <Content Include="README.md" />
     <Content Include="config.example.ini" />
     <Content Include="requirements.txt" />

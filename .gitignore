@@ -18,3 +18,6 @@ dist/
 
 # Base SQLite de la versión anterior
 *.sqlite3
+
+# Copia de PostgreSQL para la base integrada (la genera preparar_pgsql.py)
+pgsql/
