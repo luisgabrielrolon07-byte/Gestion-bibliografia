@@ -75,6 +75,17 @@ build.bat
    bibliotecas, las fotos y PostgreSQL.
 3. Se crea `dist\GestionBibliografia.zip` para publicar como **Release** en GitHub.
 
+**Sin instalar PostgreSQL:** descargá el paquete portátil oficial
+(`postgresql-17.x-windows-x64-binaries.zip` desde
+https://www.enterprisedb.com/download-postgresql-binaries), descomprimilo y ejecutá
+`python preparar_pgsql.py C:\ruta\pgsql` antes de PyInstaller (o definí `PG_HOME` con esa ruta
+y ejecutá `build.bat`).
+
+> Si tenés Anaconda/Miniconda en el PATH, quitalo al generar la build: PyInstaller puede tomar
+> su `tcl86t.dll` y el `.exe` no abre (error *version conflict for package "Tcl"*).
+> Descomprimí el `.zip` en una ruta corta (por ejemplo el Escritorio): con rutas muy largas
+> Windows no puede cargar las bibliotecas.
+
 `dist/`, `build/` y `pgsql/` no se versionan.
 
 ## Estructura
