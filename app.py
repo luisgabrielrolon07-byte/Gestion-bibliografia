@@ -1,5 +1,6 @@
 """Gestión de bibliografía de las materias. Python 3 + Tkinter + PostgreSQL (psycopg)."""
 import configparser
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,7 +42,6 @@ CREATE TABLE IF NOT EXISTS materias (
 ALTER TABLE materias ADD COLUMN IF NOT EXISTS semestre INTEGER NOT NULL DEFAULT 1
     CHECK (semestre BETWEEN 1 AND 12);
 ALTER TABLE materias ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
-CREATE UNIQUE INDEX IF NOT EXISTS materias_carrera_codigo_uk ON materias (carrera_id, upper(codigo));
 -- Módulo Material: autores, editoriales y material bibliográfico.
 CREATE TABLE IF NOT EXISTS autores (
     id SERIAL PRIMARY KEY,
@@ -60,11 +60,13 @@ CREATE TABLE IF NOT EXISTS materiales (
     titulo VARCHAR(200) NOT NULL,
     tipo VARCHAR(20) NOT NULL DEFAULT 'Libro',
     isbn VARCHAR(13),
+    norma_iso VARCHAR(40),
     anio INTEGER CHECK (anio BETWEEN 1450 AND 2100),
     autor_id INTEGER REFERENCES autores(id),
     editorial_id INTEGER REFERENCES editoriales(id),
     activo BOOLEAN NOT NULL DEFAULT TRUE);
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS isbn VARCHAR(13);
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS norma_iso VARCHAR(40);
 CREATE UNIQUE INDEX IF NOT EXISTS materiales_codigo_uk ON materiales (upper(codigo));
 CREATE UNIQUE INDEX IF NOT EXISTS materiales_isbn_uk ON materiales (isbn) WHERE isbn IS NOT NULL;
 -- PB-09: el mismo título con el mismo autor, editorial y año es un registro duplicado.
@@ -100,6 +102,25 @@ def normalizar_isbn(texto):
             return isbn
     raise ValueError('El ISBN no es válido. Debe tener 10 o 13 dígitos (con o sin guiones) '
                      'y un dígito de control correcto. Ejemplo: 978-84-376-0494-7.')
+
+
+_NORMA_ISO = re.compile(r'(ISO(?:/[A-Z]{2,5}){0,2}(?: (?:TS|TR))?)? ?([1-9]\d{0,4}(?:-\d{1,3})?)(?::((?:19|20)\d{2}))?')
+
+
+def normalizar_norma_iso(texto):
+    """Devuelve el número de norma ISO como «ISO 9001:2015» o None si está vacío.
+    El prefijo ISO y el año son opcionales; lanza ValueError si el formato no es válido."""
+    norma = ' '.join(str(texto or '').upper().split())
+    if not norma:
+        return None
+    for signo in '/:-':  # «ISO / IEC 27001 : 2022» → «ISO/IEC 27001:2022»
+        norma = norma.replace(f' {signo}', signo).replace(f'{signo} ', signo)
+    partes = _NORMA_ISO.fullmatch(norma)
+    if not partes:
+        raise ValueError('El número de norma ISO no es válido. Ejemplos: ISO 690, ISO 9001:2015, '
+                         'ISO/IEC 27001:2022, ISO 8601-1:2019.')
+    prefijo, numero, anio = partes.groups()
+    return f'{prefijo or "ISO"} {numero}' + (f':{anio}' if anio else '')
 
 
 def leer_config(path=None):
@@ -158,6 +179,17 @@ class Repository:
             self.db.execute(sql.SQL('SET search_path TO {}').format(sql.Identifier(schema)))
         with self.db.transaction():
             self.db.execute(ESQUEMA)
+            self._codigo_materia_unico()
+
+    def _codigo_materia_unico(self):
+        """PB-05: el código de materia es único en toda la base.
+
+        Las versiones anteriores permitían repetirlo en carreras distintas. Si quedaron repetidos,
+        el índice se crea recién cuando se corrigen; mientras tanto controla guardar_materia."""
+        if self.db.execute('SELECT 1 FROM materias GROUP BY upper(codigo) HAVING count(*)>1 LIMIT 1').fetchone():
+            return
+        self.db.execute('CREATE UNIQUE INDEX IF NOT EXISTS materias_codigo_uk ON materias (upper(codigo))')
+        self.db.execute('DROP INDEX IF EXISTS materias_carrera_codigo_uk')
 
     def close(self):
         self.db.close()
@@ -218,6 +250,10 @@ class Repository:
         with self.db.transaction():
             self.db.execute('UPDATE facultades SET activo=%s WHERE id=%s', (bool(active), ident))
 
+    def eliminar_facultad(self, ident):
+        self._eliminar('facultades', ident, 'No se puede eliminar: la facultad tiene carreras asociadas. '
+                                            'Podés desactivarla.')
+
     def carrera(self, codigo, nombre):
         codigo, nombre = codigo.strip().upper(), nombre.strip()
         if not codigo or not nombre:
@@ -260,6 +296,11 @@ class Repository:
             raise ValueError('Código: máximo 20 caracteres. Nombre: máximo 120.')
         if not self.db.execute('SELECT 1 FROM carreras WHERE id=%s', (carrera,)).fetchone():
             raise ValueError('Seleccioná una carrera existente.')
+        otra = self.db.execute(
+            'SELECT m.nombre,c.nombre FROM materias m JOIN carreras c ON c.id=m.carrera_id '
+            'WHERE upper(m.codigo)=upper(%s) AND m.id IS DISTINCT FROM %s LIMIT 1', (codigo, ident)).fetchone()
+        if otra:
+            raise ValueError(f'El código {codigo} ya lo usa la materia {otra[0]} ({otra[1]}).')
         try:
             with self.db.transaction():
                 if ident is None:
@@ -269,7 +310,7 @@ class Repository:
                     self.db.execute('UPDATE materias SET codigo=%s,nombre=%s,semestre=%s,carrera_id=%s WHERE id=%s',
                                     (codigo, nombre, semestre, carrera, ident))
         except psycopg.errors.UniqueViolation:
-            raise ValueError('Ese código ya existe en la carrera seleccionada.') from None
+            raise ValueError('Ese código de materia ya existe.') from None
 
     def estado_materia(self, ident, active):
         with self.db.transaction():
@@ -362,21 +403,26 @@ class Repository:
 
     # --- Módulo Material: material bibliográfico ---
     def materiales(self, query='', inactive=True):
-        """Filas: id, código, título, tipo, ISBN, año, autor, editorial, activo, autor_id, editorial_id."""
+        """Filas: id, código, título, tipo, ISBN, año, autor, editorial, activo, autor_id, editorial_id,
+        norma ISO."""
         return self.db.execute(
             "SELECT m.id,m.codigo,m.titulo,m.tipo,COALESCE(m.isbn,''),m.anio,"
-            "COALESCE(trim(a.nombre||' '||a.apellido),''),COALESCE(e.nombre,''),m.activo,m.autor_id,m.editorial_id "
+            "COALESCE(trim(a.nombre||' '||a.apellido),''),COALESCE(e.nombre,''),m.activo,m.autor_id,m.editorial_id,"
+            "COALESCE(m.norma_iso,'') "
             'FROM materiales m LEFT JOIN autores a ON a.id=m.autor_id LEFT JOIN editoriales e ON e.id=m.editorial_id '
             'WHERE (%s OR m.activo) AND (strpos(lower(m.titulo),lower(%s))>0 OR strpos(lower(m.codigo),lower(%s))>0 '
+            "OR strpos(lower(COALESCE(m.norma_iso,'')),lower(%s))>0 "
             "OR strpos(COALESCE(m.isbn,''),%s)>0 OR strpos(lower(COALESCE(a.nombre||' '||a.apellido,'')),lower(%s))>0) "
-            'ORDER BY m.titulo', (inactive, query, query, query.replace('-', '').replace(' ', ''), query)).fetchall()
+            'ORDER BY m.titulo', (inactive, query, query, query, query.replace('-', '').replace(' ', ''), query)).fetchall()
 
-    def guardar_material(self, codigo, titulo, tipo, isbn, anio, autor=None, editorial=None, ident=None):
+    def guardar_material(self, codigo, titulo, tipo, isbn, anio, autor=None, editorial=None, ident=None,
+                         norma_iso=''):
         codigo = self._texto(codigo, 'el código del material', 20).upper()
         titulo = self._texto(titulo, 'el título del material', 200)
         if tipo not in TIPOS_MATERIAL:
             raise ValueError('Elegí un tipo de material de la lista.')
         isbn = normalizar_isbn(isbn)
+        norma_iso = normalizar_norma_iso(norma_iso)
         anio = str(anio or '').strip()
         if not anio.isdigit() or not 1450 <= int(anio) <= 2100:
             raise ValueError('Completá el año de publicación: un número entre 1450 y 2100.')
@@ -386,15 +432,15 @@ class Repository:
             raise ValueError('Elegí el autor del material (registralo antes en la pestaña Autores).')
         if editorial is None or not self.db.execute('SELECT 1 FROM editoriales WHERE id=%s', (editorial,)).fetchone():
             raise ValueError('Elegí la editorial del material (registrala antes en la pestaña Editoriales).')
-        datos = (codigo, titulo, tipo, isbn, anio, autor, editorial)
+        datos = (codigo, titulo, tipo, isbn, anio, autor, editorial, norma_iso)
         try:
             with self.db.transaction():
                 if ident is None:
-                    self.db.execute('INSERT INTO materiales(codigo,titulo,tipo,isbn,anio,autor_id,editorial_id) '
-                                    'VALUES (%s,%s,%s,%s,%s,%s,%s)', datos)
+                    self.db.execute('INSERT INTO materiales(codigo,titulo,tipo,isbn,anio,autor_id,editorial_id,norma_iso) '
+                                    'VALUES (%s,%s,%s,%s,%s,%s,%s,%s)', datos)
                 else:
                     self.db.execute('UPDATE materiales SET codigo=%s,titulo=%s,tipo=%s,isbn=%s,anio=%s,'
-                                    'autor_id=%s,editorial_id=%s WHERE id=%s', datos + (ident,))
+                                    'autor_id=%s,editorial_id=%s,norma_iso=%s WHERE id=%s', datos + (ident,))
         except psycopg.errors.UniqueViolation as exc:
             indice = exc.diag.constraint_name or ''
             if 'duplicado' in indice:
@@ -412,11 +458,11 @@ class Repository:
     # --- Módulo Bibliografía: asociación Material–Materia ---
     def bibliografia(self, carrera=None, materia=None, query=''):
         """Filas: id, carrera, código materia, materia, semestre, tipo, código material, título,
-        autor, editorial, año, ISBN, materia_id, material_id."""
+        autor, editorial, año, ISBN, materia_id, material_id, norma ISO."""
         return self.db.execute(
             "SELECT b.id,c.nombre,ma.codigo,ma.nombre,ma.semestre,b.tipo,m.codigo,m.titulo,"
             "COALESCE(trim(a.nombre||' '||a.apellido),''),COALESCE(e.nombre,''),m.anio,COALESCE(m.isbn,''),"
-            'b.materia_id,b.material_id '
+            "b.materia_id,b.material_id,COALESCE(m.norma_iso,'') "
             'FROM bibliografia b JOIN materias ma ON ma.id=b.materia_id JOIN carreras c ON c.id=ma.carrera_id '
             'JOIN materiales m ON m.id=b.material_id LEFT JOIN autores a ON a.id=m.autor_id '
             'LEFT JOIN editoriales e ON e.id=m.editorial_id '
@@ -769,7 +815,9 @@ class App(tk.Tk):
         ttk.Button(buttons,text='Guardar',command=lambda:self.run(self.save)).pack(side='left',padx=6)
         ttk.Button(buttons,text='Desactivar',style='Peligro.TButton',command=lambda:self.change_state(False)).pack(side='left')
         ttk.Button(buttons,text='Reactivar',command=lambda:self.change_state(True)).pack(side='left',padx=6)
-        ttk.Label(self.fac,text='La baja lógica conserva la facultad y sus vínculos con carreras.').pack(anchor='w',pady=10)
+        ttk.Button(buttons,text='Eliminar',style='Peligro.TButton',command=self.delete_facultad).pack(side='left')
+        ttk.Label(self.fac,text='La baja lógica conserva la facultad y sus vínculos. '
+                                'Una facultad con carreras no se elimina: se desactiva.').pack(anchor='w',pady=10)
 
     def table(self,parent,columns):
         frame=ttk.Frame(parent); frame.pack(fill='both',expand=True,pady=12)
@@ -802,6 +850,18 @@ class App(tk.Tk):
         if messagebox.askyesno('Confirmación',('¿Reactivar' if active else '¿Desactivar')+' la facultad seleccionada?'):
             self.run(lambda:self.repo.estado(self.selected,active))
             self.clear()
+
+    def delete_facultad(self):
+        # si el buscador ocultó la fila elegida, hay que volver a seleccionarla
+        if self.selected is None or not self.tree.exists(str(self.selected)):
+            messagebox.showinfo('Seleccioná una facultad','Primero seleccioná una fila de la tabla.',parent=self)
+            return
+        ident=self.selected
+        codigo,nombre=self.tree.item(str(ident),'values')[:2]
+        if messagebox.askyesno('Confirmación',f'¿Eliminar la facultad {codigo} · {nombre}?\n'
+                               'Esta acción no se puede deshacer.',icon='warning',parent=self):
+            self.clear()
+            self.run(lambda:self.repo.eliminar_facultad(ident))
 
     def build_links(self):
         ttk.Label(self.links,text='Cada carrera puede pertenecer a una sola facultad.').pack(anchor='w')
@@ -864,7 +924,7 @@ class App(tk.Tk):
         ttk.Button(buttons,text='Desactivar',style='Peligro.TButton',command=lambda:self.change_state_materia(False)).pack(side='left')
         ttk.Button(buttons,text='Reactivar',command=lambda:self.change_state_materia(True)).pack(side='left',padx=6)
         ttk.Button(buttons,text='Eliminar',style='Peligro.TButton',command=self.delete_materia).pack(side='left')
-        ttk.Label(self.mat,text='El semestre va de 1 a 12. El código no se repite dentro de una misma carrera.').pack(anchor='w',pady=10)
+        ttk.Label(self.mat,text='El semestre va de 1 a 12. El código no se puede repetir, tampoco en otra carrera.').pack(anchor='w',pady=10)
 
     def select_materia(self,event=None):
         selected=self.materia_tree.selection()

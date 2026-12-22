@@ -102,9 +102,13 @@ class DatosTest(unittest.TestCase):
         inf, adm = ids['INF'], ids['ADM']
         r.guardar_materia('alg1', 'Algoritmos I', '1', inf)
         self.assertEqual(r.materias()[0][1:5], ('ALG1', 'Algoritmos I', 1, 'Informática'))
-        # mismo código en otra carrera: permitido; en la misma carrera: no
-        r.guardar_materia('ALG1', 'Álgebra', 2, adm)
+        # PB-05: código único, en la misma carrera y en cualquier otra
         with self.assertRaises(ValueError): r.guardar_materia('Alg1', 'Otra', 3, inf)
+        with self.assertRaises(ValueError) as error: r.guardar_materia('alg1', 'Álgebra', 2, adm)
+        self.assertIn('Algoritmos I (Informática)', str(error.exception))
+        r.guardar_materia('ALGE', 'Álgebra', 2, adm)
+        otra = r.materias(adm)[0][0]
+        with self.assertRaises(ValueError): r.guardar_materia('ALG1', 'Álgebra', 2, adm, otra)
         # validaciones
         with self.assertRaises(ValueError): r.guardar_materia('X', 'Y', 'dos', inf)
         with self.assertRaises(ValueError): r.guardar_materia('X', 'Y', 13, inf)
@@ -115,6 +119,30 @@ class DatosTest(unittest.TestCase):
         r.guardar_materia('ALG1', 'Algoritmos y Estructuras', 2, inf, ident)
         self.assertEqual(r.materias(inf)[0][2:4], ('Algoritmos y Estructuras', 2))
         self.assertEqual(len(r.materias()), 2)
+
+    def test_base_anterior_con_codigos_de_materia_repetidos(self):
+        r = self.repo
+        r.carrera('INF', 'Informática'); r.carrera('ADM', 'Administración')
+        ids = {c[1]: c[0] for c in r.carreras()}
+        indices = lambda: {f[0] for f in self.repo.db.execute(
+            "SELECT indexname FROM pg_indexes WHERE schemaname=%s AND tablename='materias'", (self.schema,))}
+        # base como la dejaba la versión anterior: único solo dentro de la carrera
+        r.db.execute('DROP INDEX materias_codigo_uk')
+        r.db.execute('CREATE UNIQUE INDEX materias_carrera_codigo_uk ON materias (carrera_id, upper(codigo))')
+        for carrera in ids.values():
+            r.db.execute("INSERT INTO materias(codigo,nombre,semestre,carrera_id) VALUES ('MAT1','Matemática',1,%s)", (carrera,))
+        r.close()
+        self.repo = r = Repository(self.params, schema=self.schema)  # abre igual y conserva los datos
+        self.assertEqual(len(r.materias()), 2)
+        self.assertNotIn('materias_codigo_uk', indices())
+        with self.assertRaises(ValueError): r.guardar_materia('MAT1', 'Otra', 1, ids['INF'])
+        # al corregir el repetido, la siguiente apertura deja el código único
+        repetida = r.materias(ids['ADM'])[0][0]
+        r.guardar_materia('MAT2', 'Matemática', 1, ids['ADM'], repetida)
+        r.close()
+        self.repo = Repository(self.params, schema=self.schema)
+        self.assertIn('materias_codigo_uk', indices())
+        self.assertNotIn('materias_carrera_codigo_uk', indices())
 
     def test_eliminar_materia(self):
         r = self.repo
@@ -177,6 +205,49 @@ class DatosTest(unittest.TestCase):
         r.estado_material(ident, False)
         self.assertEqual(len(r.materiales(inactive=False)), 1)
         r.estado_material(ident, True)
+
+    def test_material_norma_iso(self):
+        r = self.repo
+        autor, editorial, ident = self._material()
+        self.assertEqual(r.materiales()[0][11], '')  # es opcional
+        r.guardar_material('NOR1', 'Sistemas de calidad', 'Otro', '', '2015', autor, editorial, norma_iso='iso 9001:2015')
+        norma = r.materiales('iso 9001')
+        self.assertEqual([(m[1], m[11]) for m in norma], [('NOR1', 'ISO 9001:2015')])
+        with self.assertRaises(ValueError):
+            r.guardar_material('NOR2', 'Otra', 'Otro', '', '2015', autor, editorial, norma_iso='calidad')
+        # dos materiales pueden tratar sobre la misma norma
+        r.guardar_material('NOR2', 'Guía de calidad', 'Libro', '', '2016', autor, editorial, norma_iso='9001:2015')
+        self.assertEqual(len(r.materiales('9001')), 2)
+        r.guardar_material('NOR1', 'Sistemas de calidad', 'Otro', '', '2015', autor, editorial, norma[0][0], 'ISO 9000')
+        self.assertEqual(r.materiales('sistemas')[0][11], 'ISO 9000')
+        r.carrera('INF', 'Informática')
+        r.guardar_materia('GPI', 'Gestión de Proyectos', 8, r.carreras()[0][0])
+        r.asociar_bibliografia(r.materias()[0][0], norma[0][0])
+        self.assertEqual(r.bibliografia()[0][14], 'ISO 9000')
+
+    def test_agrega_norma_iso_a_una_base_anterior(self):
+        r = self.repo
+        self._material()
+        r.db.execute('ALTER TABLE materiales DROP COLUMN norma_iso')
+        r.close()
+        self.repo = r = Repository(self.params, schema=self.schema)
+        self.assertEqual((r.materiales()[0][1], r.materiales()[0][11]), ('LIB01', ''))
+
+    def test_eliminar_facultad(self):
+        r = self.repo
+        r.guardar('FAC01', 'Ciencias'); r.guardar('FAC02', 'Derecho')
+        ids = {f[1]: f[0] for f in r.facultades()}
+        r.guardar_carrera('INF', 'Informática', ids['FAC01'])
+        with self.assertRaises(ValueError) as error:
+            r.eliminar_facultad(ids['FAC01'])
+        self.assertIn('carreras asociadas', str(error.exception))
+        r.eliminar_facultad(ids['FAC02'])
+        self.assertEqual([f[1] for f in r.facultades(inactive=True)], ['FAC01'])
+        with self.assertRaises(ValueError): r.eliminar_facultad(ids['FAC02'])  # ya no existe
+        # sin el vínculo se puede eliminar, y la carrera se conserva
+        r.asociar(r.carreras()[0][0], None)
+        r.eliminar_facultad(ids['FAC01'])
+        self.assertEqual((r.facultades(inactive=True), r.carreras()[0][1]), ([], 'INF'))
 
     def test_autores_y_editoriales(self):
         r = self.repo

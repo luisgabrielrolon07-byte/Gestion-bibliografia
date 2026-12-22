@@ -102,7 +102,7 @@ y ejecutá `build.bat`).
 | Archivo | Contenido |
 |---|---|
 | `app.py` | Interfaz (`App`), capa de datos (`Repository`) y arranque |
-| `material.py` | Módulo Material: materiales (con ISBN), autores y editoriales |
+| `material.py` | Módulo Material: materiales (con ISBN y norma ISO), autores y editoriales |
 | `bibliografia.py` | Módulo Bibliografía: asociación Material–Materia, consulta y reporte (texto y CSV) |
 | `pg_embebido.py` | PostgreSQL integrado: crea, inicia y detiene el servidor local |
 | `preparar_pgsql.py` | Copia los programas de PostgreSQL para la build |

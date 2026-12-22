@@ -227,10 +227,10 @@ class RepoConDatos(RepoFalso):
     def editoriales(self, query='', inactive=True): return [(5, 'Cátedra', True), (6, 'Vieja', False)]
     def materiales(self, query='', inactive=True):
         return [(20, 'LIB01', 'Cien años de soledad', 'Libro', '9788437604947', 1967,
-                 'Gabriel García Márquez', 'Cátedra', True, 4, 5)]
+                 'Gabriel García Márquez', 'Cátedra', True, 4, 5, 'ISO 690:2021')]
     def bibliografia(self, carrera=None, materia=None, query=''):
         return [(30, 'Informática', 'GPI', 'Gestión de Proyectos', 8, 'Básica', 'LIB01', 'Cien años de soledad',
-                 'Gabriel García Márquez', 'Cátedra', 1967, '9788437604947', 10, 20)]
+                 'Gabriel García Márquez', 'Cátedra', 1967, '9788437604947', 10, 20, 'ISO 690:2021')]
 
 
 class ModulosConDatosTest(unittest.TestCase):
@@ -247,23 +247,27 @@ class ModulosConDatosTest(unittest.TestCase):
     def test_material_carga_tablas_y_formulario(self):
         m = self.app.module_material
         self.assertEqual(m.tree_mat.item('20', 'values')[3], '9788437604947')
+        self.assertEqual(m.tree_mat.item('20', 'values')[4], 'ISO 690:2021')
         self.assertEqual(len(m.tree_edi.get_children()), 2)
         self.assertIn('Vieja (inactiva)', m.cb_editorial['values'])
         m.tree_mat.selection_set('20'); m.seleccionar_material()
         self.assertEqual((m.material_id, m.m_codigo.get(), m.m_anio.get()), (20, 'LIB01', '1967'))
+        self.assertEqual(m.m_iso.get(), 'ISO 690:2021')
         self.assertEqual(m.cb_autor.get(), 'García Márquez, Gabriel')
         self.assertEqual(m.cb_editorial.get(), 'Cátedra')
         # guardar envía los ids elegidos en las listas
         self.app.repo.guardar_material = mock.Mock()
         m.guardar_material()
         self.app.repo.guardar_material.assert_called_once_with(
-            'LIB01', 'Cien años de soledad', 'Libro', '9788437604947', '1967', 4, 5, 20)
+            'LIB01', 'Cien años de soledad', 'Libro', '9788437604947', '1967', 4, 5, 20, 'ISO 690:2021')
+        self.assertEqual(m.m_iso.get(), '')
         self.assertIsNone(m.material_id)
 
     def test_bibliografia_carga_y_guarda(self):
         b = self.app.module_biblio
         self.assertEqual(b.tree.item('30', 'values')[1], 'Básica')
         self.assertEqual(b.trees_rep['Básica'].item('30', 'values')[7], '9788437604947')
+        self.assertEqual(b.trees_rep['Básica'].item('30', 'values')[8], 'ISO 690:2021')
         self.assertEqual(b.trees_rep['Complementaria'].get_children(), ())  # por separado
         self.assertEqual(b.titulos_rep['Básica'].get(), 'Bibliografía básica (1)')
         self.assertEqual(b.total.get(), '1 referencias')
@@ -278,6 +282,31 @@ class ModulosConDatosTest(unittest.TestCase):
         b.limpiar()
         with self.assertRaises(ValueError):
             b.guardar()
+
+    def test_eliminar_facultad_pide_seleccion_y_confirmacion(self):
+        repo = self.app.repo
+        repo.eliminar_facultad = mock.Mock()
+        with mock.patch.object(app.messagebox, 'showinfo') as aviso:
+            self.app.delete_facultad()
+        aviso.assert_called_once()
+        self.app.tree.selection_set('7'); self.app.choose()
+        with mock.patch.object(app.messagebox, 'askyesno', return_value=False):
+            self.app.delete_facultad()  # cancela
+        repo.eliminar_facultad.assert_not_called()
+        self.assertEqual(self.app.selected, 7)
+        with mock.patch.object(app.messagebox, 'askyesno', return_value=True) as pregunta:
+            self.app.delete_facultad()
+        self.assertIn('FAC01 · Tecnología', pregunta.call_args.args[1])
+        repo.eliminar_facultad.assert_called_once_with(7)
+        self.assertIsNone(self.app.selected)
+        # la fila elegida quedó oculta por el buscador: avisa y no borra
+        self.app.tree.selection_set('7'); self.app.choose()
+        repo.facultades = lambda query='', inactive=False: []
+        self.app.search.set('otra')
+        with mock.patch.object(app.messagebox, 'showinfo') as aviso:
+            self.app.delete_facultad()
+        aviso.assert_called_once()
+        repo.eliminar_facultad.assert_called_once()
 
     def test_carreras_y_filtro_de_materias(self):
         self.app.show_materia(1)

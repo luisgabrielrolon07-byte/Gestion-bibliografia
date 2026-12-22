@@ -1,4 +1,4 @@
-"""Módulo Material: material bibliográfico (con ISBN), autores y editoriales.
+"""Módulo Material: material bibliográfico (con ISBN y norma ISO), autores y editoriales.
 
 La pantalla usa las operaciones de datos de Repository (app.py) y las ayudas de la
 ventana principal (app.run, app.table), igual que los módulos Facultad y Materia.
@@ -69,15 +69,16 @@ class MaterialModule(ttk.Frame):
 
     # --- Materiales ---
     def _build_materiales(self):
-        self.m_buscar, self.m_inactivos = self._buscador(self.tab_mat, 'Buscar por título, código, ISBN o autor:')
-        self.tree_mat = self.app.table(self.tab_mat, ('Código', 'Título', 'Tipo', 'ISBN', 'Año', 'Autor',
+        self.m_buscar, self.m_inactivos = self._buscador(self.tab_mat, 'Buscar por título, código, ISBN, norma ISO o autor:')
+        self.tree_mat = self.app.table(self.tab_mat, ('Código', 'Título', 'Tipo', 'ISBN', 'Norma ISO', 'Año', 'Autor',
                                                       'Editorial', 'Estado'))
-        for col, ancho in (('Código', 80), ('Título', 220), ('Tipo', 80), ('ISBN', 110), ('Año', 50), ('Estado', 70)):
+        for col, ancho in (('Código', 70), ('Título', 200), ('Tipo', 75), ('ISBN', 100), ('Norma ISO', 105),
+                           ('Año', 45), ('Autor', 145), ('Editorial', 110), ('Estado', 65)):
             self.tree_mat.column(col, width=ancho)
         self.tree_mat.configure(height=8)
         self.tree_mat.bind('<<TreeviewSelect>>', self.seleccionar_material)
         form = ttk.Frame(self.tab_mat); form.pack(fill='x', pady=12)
-        self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio = (tk.StringVar() for _ in range(4))
+        self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio, self.m_iso = (tk.StringVar() for _ in range(5))
         self.m_tipo = tk.StringVar(value=self.tipos[0])
         etiquetas = ('Código *', 'Título *', 'Tipo *', 'ISBN', 'Año *')
         for col, texto in enumerate(etiquetas):
@@ -94,6 +95,9 @@ class MaterialModule(ttk.Frame):
         self.cb_autor.grid(row=3, column=0, sticky='ew')
         self.cb_editorial = ttk.Combobox(form, state='readonly', width=40)
         self.cb_editorial.grid(row=3, column=1, sticky='ew', padx=(10, 0))
+        ttk.Label(form, text='Norma ISO (ej.: ISO 9001:2015)').grid(row=2, column=2, columnspan=3, sticky='w',
+                                                                    padx=(10, 0), pady=(8, 0))
+        ttk.Entry(form, textvariable=self.m_iso).grid(row=3, column=2, columnspan=3, sticky='ew', padx=(10, 0))
         form.columnconfigure(1, weight=1)
         self._botones(self.tab_mat, self.limpiar_material, self.guardar_material,
                       self.estado_material, self.eliminar_material)
@@ -107,16 +111,16 @@ class MaterialModule(ttk.Frame):
         fila = self.filas_mat.get(int(sel[0]))
         if not fila:
             return
-        ident, codigo, titulo, tipo, isbn, anio, _, _, _, autor_id, editorial_id = fila
+        ident, codigo, titulo, tipo, isbn, anio, _, _, _, autor_id, editorial_id, norma_iso = fila
         self.material_id = ident
         self.m_codigo.set(codigo); self.m_titulo.set(titulo); self.m_tipo.set(tipo)
-        self.m_isbn.set(isbn); self.m_anio.set('' if anio is None else str(anio))
+        self.m_isbn.set(isbn); self.m_iso.set(norma_iso); self.m_anio.set('' if anio is None else str(anio))
         self.cb_autor.current(self.autor_ids.index(autor_id) if autor_id in self.autor_ids else 0)
         self.cb_editorial.current(self.editorial_ids.index(editorial_id) if editorial_id in self.editorial_ids else 0)
 
     def limpiar_material(self):
         self.material_id = None
-        for var in (self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio):
+        for var in (self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio, self.m_iso):
             var.set('')
         self.m_tipo.set(self.tipos[0])
         self.cb_autor.current(0); self.cb_editorial.current(0)
@@ -126,7 +130,7 @@ class MaterialModule(ttk.Frame):
         autor = self.autor_ids[max(self.cb_autor.current(), 0)]
         editorial = self.editorial_ids[max(self.cb_editorial.current(), 0)]
         self.repo.guardar_material(self.m_codigo.get(), self.m_titulo.get(), self.m_tipo.get(), self.m_isbn.get(),
-                                   self.m_anio.get(), autor, editorial, self.material_id)
+                                   self.m_anio.get(), autor, editorial, self.material_id, self.m_iso.get())
         self.limpiar_material()
 
     def estado_material(self, activo):
@@ -254,4 +258,4 @@ class MaterialModule(ttk.Frame):
         self.tree_mat.delete(*self.tree_mat.get_children())
         for m in materiales:
             self.tree_mat.insert('', 'end', iid=str(m[0]),
-                                 values=(m[1], m[2], m[3], m[4], '' if m[5] is None else m[5], m[6], m[7], estado(m[8])))
+                                 values=(m[1], m[2], m[3], m[4], m[11], '' if m[5] is None else m[5], m[6], m[7], estado(m[8])))

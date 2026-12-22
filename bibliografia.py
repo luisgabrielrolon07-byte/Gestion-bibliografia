@@ -37,9 +37,10 @@ def texto_reporte(filas, filtro=''):
         for tipo in ('Básica', 'Complementaria'):
             lineas.append(f'  Bibliografía {tipo.lower()}:')
             items = [r for r in refs if r[5] == tipo]
-            for n, (*_, titulo, autor, editorial, anio, isbn, _a, _b) in enumerate(items, 1):
+            for n, (*_, titulo, autor, editorial, anio, isbn, _a, _b, norma_iso) in enumerate(items, 1):
                 datos = '. '.join(x for x in (autor, editorial, str(anio or '')) if x)
-                lineas.append(f'    {n}. {titulo}' + (f'. {datos}' if datos else '') + (f'. ISBN {isbn}' if isbn else ''))
+                lineas.append(f'    {n}. {titulo}' + (f'. {datos}' if datos else '') + (f'. ISBN {isbn}' if isbn else '')
+                              + (f'. {norma_iso}' if norma_iso else ''))
             if not items:
                 lineas.append('    (sin registros)')
     materias = len({f[12] for f in filas})
@@ -52,9 +53,9 @@ def exportar_csv(filas, ruta):
     with open(ruta, 'w', newline='', encoding='utf-8-sig') as archivo:
         writer = csv.writer(archivo, delimiter=';')
         writer.writerow(('Carrera', 'Código materia', 'Materia', 'Semestre', 'Tipo', 'Código material',
-                         'Título', 'Autor', 'Editorial', 'Año', 'ISBN'))
+                         'Título', 'Autor', 'Editorial', 'Año', 'ISBN', 'Norma ISO'))
         for fila in filas:
-            writer.writerow(['' if v is None else v for v in fila[1:12]])
+            writer.writerow(['' if v is None else v for v in fila[1:12] + fila[14:15]])
 
 
 class BibliografiaModule(ttk.Frame):
@@ -170,11 +171,12 @@ class BibliografiaModule(ttk.Frame):
         for tipo in self.tipos:
             self.titulos_rep[tipo] = tk.StringVar(value=f'Bibliografía {tipo.lower()}')
             ttk.Label(self.tab_rep, textvariable=self.titulos_rep[tipo], font=('Arial', 10, 'bold')).pack(anchor='w', pady=(8, 0))
-            tree = self.app.table(self.tab_rep, ('Carrera', 'Materia', 'Sem.', 'Título', 'Autor', 'Editorial', 'Año', 'ISBN'))
+            tree = self.app.table(self.tab_rep, ('Carrera', 'Materia', 'Sem.', 'Título', 'Autor', 'Editorial', 'Año', 'ISBN',
+                                                  'Norma ISO'))
             tree.master.pack_configure(pady=(2, 4))
             tree.configure(height=5)
-            for col, ancho in (('Carrera', 110), ('Materia', 170), ('Sem.', 40), ('Título', 190), ('Autor', 130),
-                               ('Editorial', 95), ('Año', 45), ('ISBN', 105)):
+            for col, ancho in (('Carrera', 95), ('Materia', 155), ('Sem.', 35), ('Título', 165), ('Autor', 130),
+                               ('Editorial', 85), ('Año', 45), ('ISBN', 100), ('Norma ISO', 105)):
                 tree.column(col, width=ancho)
             self.trees_rep[tipo] = tree
         self.tree_rep = self.trees_rep[self.tipos[0]]
@@ -287,6 +289,6 @@ class BibliografiaModule(ttk.Frame):
             del_tipo = [f for f in filas if f[5] == tipo]
             for f in del_tipo:
                 tree.insert('', 'end', iid=str(f[0]), values=(f[1], f'{f[2]} · {f[3]}', f[4], f[7], f[8], f[9],
-                                                              f[10] or '', f[11]))
+                                                              f[10] or '', f[11], f[14]))
             self.titulos_rep[tipo].set(f'Bibliografía {tipo.lower()} ({len(del_tipo)})')
         self.total.set(f'{len(filas)} referencias')

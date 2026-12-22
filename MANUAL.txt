@@ -31,6 +31,9 @@ para cargar sus datos, cambiarlos y pulsar Guardar.
 Baja lógica: seleccionar una fila y Desactivar, luego confirmar. No se
 borra el registro ni sus relaciones. Marcar Mostrar inactivas para
 consultarla o Reactivarla.
+Eliminar: borra la facultad definitivamente, después de confirmar (no se
+puede deshacer). Una facultad con carreras asociadas no se puede eliminar:
+primero hay que quitar esos vínculos, o desactivarla.
 
 4. ASOCIACIONES
 En Facultad > Facultad y carreras se ve cada carrera con su facultad.
@@ -58,21 +61,26 @@ en la tabla como Inactiva) y Reactivar la vuelve a activar.
 Eliminar borra la materia definitivamente, después de confirmar (no se
 puede deshacer). Una materia que tiene bibliografía no se puede eliminar:
 primero hay que quitar su bibliografía o desactivarla.
-El código no se repite dentro de una misma carrera, pero dos carreras
-pueden usar el mismo.
+El código es único: dos materias no pueden tener el mismo, aunque sean de
+carreras distintas. El aviso indica qué materia ya lo usa.
 
 7. MATERIALES
 En Material > Materiales se registra el material bibliográfico.
 Son obligatorios: código, título, tipo (Libro, Revista, Artículo, Tesis,
 Recurso web u Otro), año, autor y editorial. El autor y la editorial se
-eligen de la lista: registrarlos antes en sus pestañas. El ISBN es
-opcional. No se puede repetir el mismo título con el mismo autor,
+eligen de la lista: registrarlos antes en sus pestañas. El ISBN y la
+norma ISO son opcionales. No se puede repetir el mismo título con el mismo autor,
 editorial y año (sí otra edición con otro año).
 ISBN: 10 o 13 dígitos, con o sin guiones. El programa verifica el dígito
 de control. Ejemplo válido: 978-84-376-0494-7. Dos materiales no pueden
 tener el mismo ISBN ni el mismo código.
+Norma ISO: número de la norma, con el año si se conoce. Ejemplos: ISO 690,
+ISO 9001:2015, ISO/IEC 27001:2022, ISO 8601-1:2019. Si se escribe solo el
+número (690), el programa agrega "ISO". Varios materiales pueden tener la
+misma norma. Aparece también en la consulta, el listado y el CSV.
 Año: entre 1450 y 2100.
-Buscar: escribir parte del título, código, ISBN o nombre del autor.
+Buscar: escribir parte del título, código, ISBN, norma ISO o nombre del
+autor.
 Modificar: seleccionar una fila, cambiar los datos y Guardar.
 Desactivar / Reactivar: baja lógica; el material inactivo no se ofrece
 para nuevas bibliografías. Desmarcar Mostrar inactivos para ocultarlos.
@@ -142,12 +150,13 @@ carreras(id,codigo,nombre,facultad_id,activo)
 materias(id,codigo,nombre,semestre,carrera_id,activo)
 autores(id,nombre,apellido,activo)
 editoriales(id,nombre,activo)
-materiales(id,codigo,titulo,tipo,isbn,anio,autor_id,editorial_id,activo)
+materiales(id,codigo,titulo,tipo,isbn,norma_iso,anio,autor_id,editorial_id,
+activo)
 bibliografia(id,materia_id,material_id,tipo)
 Los códigos son únicos sin distinguir mayúsculas (índices sobre
 upper(codigo)). Las claves foráneas impiden borrar registros en uso.
 
-13. DEMOSTRACIÓN PARA PRESENTAR (5 minutos)
+14. DEMOSTRACIÓN PARA PRESENTAR (5 minutos)
 1) Menú principal: mostrar los cuatro módulos y volver con Esc.
 2) Facultad: crear FAC01 — Ciencias y Tecnología.
 3) Materia > Carreras: crear CAR01 — Ingeniería Informática con la
