@@ -26,9 +26,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="app.py" />
+    <Compile Include="material.py" />
+    <Compile Include="bibliografia.py" />
     <Compile Include="test_datos.py" />
     <Compile Include="test_menu.py" />
     <Compile Include="test_embebido.py" />
+    <Compile Include="test_material_bibliografia.py" />
     <Compile Include="pg_embebido.py" />
     <Compile Include="preparar_pgsql.py" />
   </ItemGroup>
