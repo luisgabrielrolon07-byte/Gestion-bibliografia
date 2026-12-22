@@ -1,334 +1,335 @@
-<?xml version="1.0" encoding="UTF-8"?><project name="Desarrollar Software de Gestión de Bibliografía de las Materias – Grupo HOTEL" company="Universidad" webLink="" view-date="2026-09-01" view-index="0" gantt-divider-location="385" resource-divider-location="300" version="3.3.3322" locale="es_ES">
-    <description><![CDATA[Cronograma de Actividades del Software de Gestión de Bibliografía de las Materias (Grupo HOTEL). Correlativo con la Matriz RACI del Acta de Constitución.]]></description>
+<?xml version='1.0' encoding='UTF-8'?>
+<project name="Desarrollar Software de Gestión de Bibliografía de las Materias – Grupo HOTEL" company="Universidad" webLink="" view-date="2026-09-01" view-index="0" gantt-divider-location="385" resource-divider-location="300" version="3.3.3322" locale="es_ES">
+    <description>Cronograma de Actividades del Software de Gestión de Bibliografía de las Materias (Grupo HOTEL). Correlativo con la Matriz RACI del Acta de Constitución. Actualizado con el informe de la 2da RMyC (24/11/2026). Archivo elaborado el 22/12/2026.</description>
     <view zooming-state="default:2" id="gantt-chart">
-        <field id="tpd15" name="Notas" width="20" order="0"/>
-        <field id="tpd3" name="Nombre" width="214" order="0"/>
-        <field id="tpd7" name="Progreso" width="53" order="1"/>
-        <field id="tpd13" name="Recursos" width="102" order="2"/>
-        <option id="filter.completedTasks" value="false"/>
-        <option id="filter.dueTodayTasks" value="false"/>
-        <option id="filter.overdueTasks" value="false"/>
-        <option id="filter.inProgressTodayTasks" value="false"/>
+        <field id="tpd15" name="Notas" width="20" order="0" />
+        <field id="tpd3" name="Nombre" width="214" order="0" />
+        <field id="tpd7" name="Progreso" width="53" order="1" />
+        <field id="tpd13" name="Recursos" width="102" order="2" />
+        <option id="taskLabelLeft" value="advancement" /><option id="taskLabelRight" value="resources" /><option id="filter.completedTasks" value="false" />
+        <option id="filter.dueTodayTasks" value="false" />
+        <option id="filter.overdueTasks" value="false" />
+        <option id="filter.inProgressTodayTasks" value="false" />
     </view>
     <view id="resource-table">
-        <field id="0" name="Nombre" width="296" order="0"/>
+        <field id="0" name="Nombre" width="296" order="0" />
     </view>
-    <!-- -->
+    
     <calendars>
         <day-types>
-            <day-type id="0"/>
-            <day-type id="1"/>
-            <default-week id="1" name="default" sun="0" mon="0" tue="0" wed="0" thu="0" fri="0" sat="0"/>
-            <only-show-weekends value="false"/>
-            <overriden-day-types/>
-            <days/>
+            <day-type id="0" />
+            <day-type id="1" />
+            <default-week id="1" name="default" sun="1" mon="0" tue="0" wed="0" thu="0" fri="0" sat="1" />
+            <only-show-weekends value="false" />
+            <overriden-day-types />
+            <days />
         </day-types>
     </calendars>
     <tasks empty-milestones="true">
         <taskproperties>
-            <taskproperty id="tpd0" name="type" type="default" valuetype="icon"/>
-            <taskproperty id="tpd1" name="priority" type="default" valuetype="icon"/>
-            <taskproperty id="tpd2" name="info" type="default" valuetype="icon"/>
-            <taskproperty id="tpd3" name="name" type="default" valuetype="text"/>
-            <taskproperty id="tpd4" name="begindate" type="default" valuetype="date"/>
-            <taskproperty id="tpd5" name="enddate" type="default" valuetype="date"/>
-            <taskproperty id="tpd6" name="duration" type="default" valuetype="int"/>
-            <taskproperty id="tpd7" name="completion" type="default" valuetype="int"/>
-            <taskproperty id="tpd8" name="coordinator" type="default" valuetype="text"/>
-            <taskproperty id="tpd9" name="predecessorsr" type="default" valuetype="text"/>
+            <taskproperty id="tpd0" name="type" type="default" valuetype="icon" />
+            <taskproperty id="tpd1" name="priority" type="default" valuetype="icon" />
+            <taskproperty id="tpd2" name="info" type="default" valuetype="icon" />
+            <taskproperty id="tpd3" name="name" type="default" valuetype="text" />
+            <taskproperty id="tpd4" name="begindate" type="default" valuetype="date" />
+            <taskproperty id="tpd5" name="enddate" type="default" valuetype="date" />
+            <taskproperty id="tpd6" name="duration" type="default" valuetype="int" />
+            <taskproperty id="tpd7" name="completion" type="default" valuetype="int" />
+            <taskproperty id="tpd8" name="coordinator" type="default" valuetype="text" />
+            <taskproperty id="tpd9" name="predecessorsr" type="default" valuetype="text" />
         </taskproperties>
-        <task id="101" name="DESARROLLAR SOFTWARE DE GESTIÓN DE BIBLIOGRAFÍA DE LAS MATERIAS" color="#1f4e79" meeting="false" start="2026-09-01" duration="72" complete="52" expand="true">
+        <task id="101" name="DESARROLLAR SOFTWARE DE GESTIÓN DE BIBLIOGRAFÍA DE LAS MATERIAS" color="#1f4e79" meeting="false" start="2026-09-01" duration="74" complete="67" expand="true">
             <task id="102" name="1. INICIACIÓN" color="#1f4e79" meeting="false" start="2026-09-01" duration="5" complete="100" expand="true">
                 <task id="103" name="1.1. Elaborar Acta de Constitución del Proyecto" color="#8cb6ce" meeting="false" start="2026-09-01" duration="4" complete="100" expand="true">
-                    <depend id="104" type="2" difference="0" hardness="Strong"/>
+                    <depend id="104" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="104" name="1.2. Aprobar Acta de Constitución del Proyecto" color="#8cb6ce" meeting="true" start="2026-09-07" duration="0" complete="100" expand="true">
-                    <depend id="106" type="2" difference="0" hardness="Strong"/>
+                    <depend id="106" type="2" difference="0" hardness="Rubber" />
                 </task>
             </task>
             <task id="105" name="2. PLANIFICACIÓN" color="#1f4e79" meeting="false" start="2026-09-07" duration="13" complete="100" expand="true">
                 <task id="106" name="2.1. Elaborar Lista de Actividades de Planificación" color="#8cb6ce" meeting="false" start="2026-09-07" duration="2" complete="100" expand="true">
-                    <depend id="107" type="2" difference="0" hardness="Strong"/>
+                    <depend id="107" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="107" name="2.2. Elaborar y priorizar el Product Backlog" color="#8cb6ce" meeting="false" start="2026-09-09" duration="2" complete="100" expand="true">
-                    <depend id="109" type="2" difference="0" hardness="Strong"/>
+                    <depend id="109" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="108" name="2.3. Elaborar Listas de Actividades de la Ejecución" color="#1f4e79" meeting="false" start="2026-09-11" duration="4" complete="100" expand="true">
                     <task id="109" name="2.3.1. Elaborar Lista de Actividades Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-09-11" duration="1" complete="100" expand="true">
-                        <depend id="110" type="2" difference="0" hardness="Strong"/>
+                        <depend id="110" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="110" name="2.3.2. Elaborar Lista de Actividades Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-09-14" duration="1" complete="100" expand="true">
-                        <depend id="111" type="2" difference="0" hardness="Strong"/>
+                        <depend id="111" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="111" name="2.3.3. Elaborar Lista de Actividades Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-09-15" duration="1" complete="100" expand="true">
-                        <depend id="112" type="2" difference="0" hardness="Strong"/>
+                        <depend id="112" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="112" name="2.3.4. Elaborar Lista de Actividades Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-09-16" duration="1" complete="100" expand="true">
-                        <depend id="113" type="2" difference="0" hardness="Strong"/>
+                        <depend id="113" type="2" difference="0" hardness="Rubber" />
                     </task>
                 </task>
                 <task id="113" name="2.4. Elaborar Lista de Actividades de Monitoreo y Control" color="#8cb6ce" meeting="false" start="2026-09-17" duration="1" complete="100" expand="true">
-                    <depend id="114" type="2" difference="0" hardness="Strong"/>
+                    <depend id="114" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="114" name="2.5. Elaborar Lista de Actividades de Cierre" color="#8cb6ce" meeting="false" start="2026-09-18" duration="1" complete="100" expand="true">
-                    <depend id="115" type="2" difference="0" hardness="Strong"/>
+                    <depend id="115" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="115" name="2.6. Identificar y analizar riesgos y respuestas" color="#8cb6ce" meeting="false" start="2026-09-21" duration="2" complete="100" expand="true">
-                    <depend id="116" type="2" difference="0" hardness="Strong"/>
+                    <depend id="116" type="2" difference="0" hardness="Rubber" />
                 </task>
                 <task id="116" name="2.7. Aprobar Cronograma de Actividades" color="#8cb6ce" meeting="true" start="2026-09-23" duration="0" complete="100" expand="true">
-                    <depend id="120" type="2" difference="0" hardness="Strong"/>
+                    <depend id="120" type="2" difference="0" hardness="Rubber" />
                 </task>
             </task>
-            <task id="117" name="3. EJECUCIÓN" color="#1f4e79" meeting="false" start="2026-10-13" duration="37" complete="58" expand="true">
+            <task id="117" name="3. EJECUCIÓN" color="#1f4e79" meeting="false" start="2026-10-13" duration="39" complete="67" expand="true">
                 <task id="119" name="3.1. Incremento 1 / Sprint 1: Módulo FACULTAD" color="#1f4e79" meeting="false" start="2026-10-13" duration="21" complete="100" expand="true">
                     <task id="120" name="3.1.1. Análisis Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-10-13" duration="5" complete="100" expand="true">
-                        <depend id="121" type="2" difference="0" hardness="Strong"/>
+                        <depend id="121" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="121" name="3.1.2. Diseño Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-10-20" duration="5" complete="100" expand="true">
-                        <depend id="122" type="2" difference="0" hardness="Strong"/>
+                        <depend id="122" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="122" name="3.1.3. Codificación Aplicaciones Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-10-27" duration="8" complete="100" expand="true">
-                        <depend id="123" type="2" difference="0" hardness="Strong"/>
-                        <depend id="124" type="2" difference="0" hardness="Strong"/>
+                        <depend id="123" type="2" difference="0" hardness="Rubber" />
+                        <depend id="124" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="123" name="3.1.4. Prueba Aplicaciones Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-11-06" duration="2" complete="100" expand="true">
-                        <depend id="125" type="2" difference="0" hardness="Strong"/>
+                        <depend id="125" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="124" name="3.1.5. Elaborar Documentación (Manual de Usuario) Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-11-06" duration="2" complete="100" expand="true">
-                        <depend id="125" type="2" difference="0" hardness="Strong"/>
+                        <depend id="125" type="2" difference="0" hardness="Rubber" />
                     </task>
                     <task id="125" name="3.1.6. Validar el Alcance Módulo FACULTAD" color="#8cb6ce" meeting="true" start="2026-11-10" duration="0" complete="100" expand="true">
-                        <depend id="129" type="2" difference="0" hardness="Strong"/>
-                        <depend id="127" type="2" difference="0" hardness="Strong"/>
-                        <depend id="128" type="2" difference="0" hardness="Strong"/>
-                        <depend id="131" type="2" difference="0" hardness="Strong"/>
+                        <depend id="129" type="2" difference="0" hardness="Rubber" />
+                        <depend id="127" type="2" difference="0" hardness="Rubber" />
+                        <depend id="128" type="2" difference="0" hardness="Rubber" />
+                        <depend id="131" type="2" difference="0" hardness="Rubber" />
                     </task>
                 </task>
-                <task id="130" name="3.2. Incremento 2 / Sprint 2: Módulo MATERIA" color="#1f4e79" meeting="false" start="2026-11-12" duration="5" complete="0" expand="true">
-                    <task id="131" name="3.2.1. Análisis Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-12" duration="1" complete="0" expand="true">
-                        <depend id="132" type="2" difference="0" hardness="Strong"/>
+                <task id="130" name="3.2. Incremento 2 / Sprint 2: Módulo MATERIA" color="#1f4e79" meeting="false" start="2026-11-18" duration="5" complete="100" expand="true">
+                    <task id="131" name="3.2.1. Análisis Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-18" duration="1" complete="100" expand="true">
+                        <depend id="132" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="132" name="3.2.2. Diseño Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-13" duration="1" complete="0" expand="true">
-                        <depend id="133" type="2" difference="0" hardness="Strong"/>
+                    <task id="132" name="3.2.2. Diseño Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-19" duration="1" complete="100" expand="true">
+                        <depend id="133" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="133" name="3.2.3. Codificación Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-16" duration="1" complete="0" expand="true">
-                        <depend id="134" type="2" difference="0" hardness="Strong"/>
-                        <depend id="135" type="2" difference="0" hardness="Strong"/>
+                    <task id="133" name="3.2.3. Codificación Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-20" duration="1" complete="100" expand="true">
+                        <depend id="134" type="2" difference="0" hardness="Rubber" />
+                        <depend id="135" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="134" name="3.2.4. Prueba Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-17" duration="1" complete="0" expand="true">
-                        <depend id="136" type="2" difference="0" hardness="Strong"/>
+                    <task id="134" name="3.2.4. Prueba Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-23" duration="1" complete="100" expand="true">
+                        <depend id="136" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="135" name="3.2.5. Elaborar Documentación (Manual de Usuario) Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-17" duration="1" complete="0" expand="true">
-                        <depend id="136" type="2" difference="0" hardness="Strong"/>
+                    <task id="135" name="3.2.5. Elaborar Documentación (Manual de Usuario) Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-11-23" duration="1" complete="100" expand="true">
+                        <depend id="136" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="136" name="3.2.6. Validar el Alcance Módulo MATERIA" color="#8cb6ce" meeting="true" start="2026-11-18" duration="0" complete="0" expand="true">
-                        <depend id="140" type="2" difference="0" hardness="Strong"/>
-                        <depend id="138" type="2" difference="0" hardness="Strong"/>
-                        <depend id="139" type="2" difference="0" hardness="Strong"/>
-                        <depend id="142" type="2" difference="0" hardness="Strong"/>
+                    <task id="136" name="3.2.6. Validar el Alcance Módulo MATERIA" color="#8cb6ce" meeting="true" start="2026-11-24" duration="0" complete="100" expand="true">
+                        <depend id="140" type="2" difference="0" hardness="Rubber" />
+                        <depend id="138" type="2" difference="0" hardness="Rubber" />
+                        <depend id="139" type="2" difference="0" hardness="Rubber" />
+                        <depend id="142" type="2" difference="0" hardness="Rubber" />
                     </task>
-                </task>
-                <task id="141" name="3.3. Incremento 3 / Sprint 3: Módulo MATERIAL" color="#1f4e79" meeting="false" start="2026-11-19" duration="5" complete="0" expand="true">
-                    <task id="142" name="3.3.1. Análisis Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-19" duration="1" complete="0" expand="true">
-                        <depend id="143" type="2" difference="0" hardness="Strong"/>
+                <task id="171" name="3.2.7. Ajuste 1ra RMyC: Migrar base de datos Módulo FACULTAD a PostgreSQL y repetir pruebas" color="#e69138" meeting="false" start="2026-11-18" duration="4" complete="100" expand="true"><depend id="136" type="2" difference="0" hardness="Rubber" /></task><task id="172" name="3.2.8. Ajuste 1ra RMyC: Desarrollar Menú Principal del Software" color="#e69138" meeting="false" start="2026-11-18" duration="4" complete="100" expand="true"><depend id="136" type="2" difference="0" hardness="Rubber" /></task><task id="173" name="3.2.9. Ajuste 1ra RMyC: Resumir Cronograma y destacar Accountable en Matriz RACI" color="#e69138" meeting="false" start="2026-11-18" duration="4" complete="100" expand="true"><depend id="136" type="2" difference="0" hardness="Rubber" /></task></task>
+                <task id="141" name="3.3. Incremento 3 / Sprint 3: Módulo MATERIAL" color="#1f4e79" meeting="false" start="2026-11-24" duration="5" complete="0" expand="true">
+                    <task id="142" name="3.3.1. Análisis Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="0" expand="true">
+                        <depend id="143" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="143" name="3.3.2. Diseño Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-20" duration="1" complete="0" expand="true">
-                        <depend id="144" type="2" difference="0" hardness="Strong"/>
+                    <task id="143" name="3.3.2. Diseño Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-25" duration="1" complete="0" expand="true">
+                        <depend id="144" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="144" name="3.3.3. Codificación Aplicaciones Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-23" duration="1" complete="0" expand="true">
-                        <depend id="145" type="2" difference="0" hardness="Strong"/>
-                        <depend id="146" type="2" difference="0" hardness="Strong"/>
+                    <task id="144" name="3.3.3. Codificación Aplicaciones Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-26" duration="1" complete="0" expand="true">
+                        <depend id="145" type="2" difference="0" hardness="Rubber" />
+                        <depend id="146" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="145" name="3.3.4. Prueba Aplicaciones Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="0" expand="true">
-                        <depend id="147" type="2" difference="0" hardness="Strong"/>
+                    <task id="145" name="3.3.4. Prueba Aplicaciones Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-27" duration="1" complete="0" expand="true">
+                        <depend id="147" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="146" name="3.3.5. Elaborar Documentación (Manual de Usuario) Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="0" expand="true">
-                        <depend id="147" type="2" difference="0" hardness="Strong"/>
+                    <task id="146" name="3.3.5. Elaborar Documentación (Manual de Usuario) Módulo MATERIAL" color="#8cb6ce" meeting="false" start="2026-11-27" duration="1" complete="0" expand="true">
+                        <depend id="147" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="147" name="3.3.6. Validar el Alcance Módulo MATERIAL" color="#8cb6ce" meeting="true" start="2026-11-25" duration="0" complete="0" expand="true">
-                        <depend id="151" type="2" difference="0" hardness="Strong"/>
-                        <depend id="149" type="2" difference="0" hardness="Strong"/>
-                        <depend id="150" type="2" difference="0" hardness="Strong"/>
-                        <depend id="153" type="2" difference="0" hardness="Strong"/>
+                    <task id="147" name="3.3.6. Validar el Alcance Módulo MATERIAL" color="#8cb6ce" meeting="true" start="2026-11-30" duration="0" complete="0" expand="true">
+                        <depend id="151" type="2" difference="0" hardness="Rubber" />
+                        <depend id="149" type="2" difference="0" hardness="Rubber" />
+                        <depend id="150" type="2" difference="0" hardness="Rubber" />
+                        <depend id="153" type="2" difference="0" hardness="Rubber" />
                     </task>
-                </task>
-                <task id="152" name="3.4. Incremento 4 / Sprint 4: Módulo BIBLIOGRAFÍA" color="#1f4e79" meeting="false" start="2026-11-26" duration="5" complete="0" expand="true">
-                    <task id="153" name="3.4.1. Análisis Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-26" duration="1" complete="0" expand="true">
-                        <depend id="154" type="2" difference="0" hardness="Strong"/>
+                <task id="174" name="3.3.7. Ajuste 2da RMyC: Simplificar la Matriz RACI del Acta y destacar al Accountable" color="#e69138" meeting="false" start="2026-11-25" duration="3" complete="0" expand="true"><depend id="147" type="2" difference="0" hardness="Rubber" /></task><task id="175" name="3.3.8. Ajuste 2da RMyC: Actualizar los demás puntos del Acta de Constitución" color="#e69138" meeting="false" start="2026-11-25" duration="3" complete="0" expand="true"><depend id="147" type="2" difference="0" hardness="Rubber" /></task><task id="176" name="3.3.9. Ajuste 2da RMyC: Coordinar mejor los trabajos grupales" color="#e69138" meeting="false" start="2026-11-25" duration="3" complete="0" expand="true"><depend id="147" type="2" difference="0" hardness="Rubber" /></task></task>
+                <task id="152" name="3.4. Incremento 4 / Sprint 4: Módulo BIBLIOGRAFÍA" color="#1f4e79" meeting="false" start="2026-11-30" duration="5" complete="0" expand="true">
+                    <task id="153" name="3.4.1. Análisis Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
+                        <depend id="154" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="154" name="3.4.2. Diseño Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-27" duration="1" complete="0" expand="true">
-                        <depend id="155" type="2" difference="0" hardness="Strong"/>
+                    <task id="154" name="3.4.2. Diseño Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-01" duration="1" complete="0" expand="true">
+                        <depend id="155" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="155" name="3.4.3. Codificación Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
-                        <depend id="156" type="2" difference="0" hardness="Strong"/>
-                        <depend id="157" type="2" difference="0" hardness="Strong"/>
+                    <task id="155" name="3.4.3. Codificación Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-02" duration="1" complete="0" expand="true">
+                        <depend id="156" type="2" difference="0" hardness="Rubber" />
+                        <depend id="157" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="156" name="3.4.4. Prueba Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-01" duration="1" complete="0" expand="true">
-                        <depend id="158" type="2" difference="0" hardness="Strong"/>
+                    <task id="156" name="3.4.4. Prueba Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-03" duration="1" complete="0" expand="true">
+                        <depend id="158" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="157" name="3.4.5. Elaborar Documentación (Manual de Usuario) Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-01" duration="1" complete="0" expand="true">
-                        <depend id="158" type="2" difference="0" hardness="Strong"/>
+                    <task id="157" name="3.4.5. Elaborar Documentación (Manual de Usuario) Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-12-03" duration="1" complete="0" expand="true">
+                        <depend id="158" type="2" difference="0" hardness="Rubber" />
                     </task>
-                    <task id="158" name="3.4.6. Validar el Alcance Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="true" start="2026-12-02" duration="0" complete="0" expand="true">
-                        <depend id="162" type="2" difference="0" hardness="Strong"/>
-                        <depend id="160" type="2" difference="0" hardness="Strong"/>
-                        <depend id="161" type="2" difference="0" hardness="Strong"/>
-                    </task>
-                </task>
-            </task>
-            <task id="118" name="4. MONITOREO Y CONTROL" color="#1f4e79" meeting="false" start="2026-11-11" duration="16" complete="0" expand="true">
-                <task id="126" name="4.1. 1ra Reunión de Monitoreo y Control (11/11)" color="#1f4e79" meeting="false" start="2026-11-11" duration="1" complete="0" expand="true">
-                    <task id="127" name="4.1.1. Presentar Informes 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-11" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="128" name="4.1.2. Presentar Cronograma actualizado 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-11" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="129" name="4.1.3. Presentar Módulo FACULTAD en la 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-11" duration="1" complete="0" expand="true">
-                    </task>
-                </task>
-                <task id="137" name="4.2. 2da Reunión de Monitoreo y Control (18/11)" color="#1f4e79" meeting="false" start="2026-11-18" duration="1" complete="0" expand="true">
-                    <task id="138" name="4.2.1. Presentar Informes 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-18" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="139" name="4.2.2. Presentar Cronograma actualizado 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-18" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="140" name="4.2.3. Presentar Módulo MATERIA en la 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-18" duration="1" complete="0" expand="true">
-                    </task>
-                </task>
-                <task id="148" name="4.3. 3ra Reunión de Monitoreo y Control (25/11)" color="#1f4e79" meeting="false" start="2026-11-25" duration="1" complete="0" expand="true">
-                    <task id="149" name="4.3.1. Presentar Informes 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-25" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="150" name="4.3.2. Presentar Cronograma actualizado 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-25" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="151" name="4.3.3. Presentar Módulo MATERIAL en la 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-25" duration="1" complete="0" expand="true">
-                    </task>
-                </task>
-                <task id="159" name="4.4. 4ta Reunión de Monitoreo y Control (02/12)" color="#1f4e79" meeting="false" start="2026-12-02" duration="1" complete="0" expand="true">
-                    <task id="160" name="4.4.1. Presentar Informes 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-02" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="161" name="4.4.2. Presentar Cronograma actualizado 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-02" duration="1" complete="0" expand="true">
-                    </task>
-                    <task id="162" name="4.4.3. Presentar Módulo BIBLIOGRAFÍA en la 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-02" duration="1" complete="0" expand="true">
-                        <depend id="164" type="2" difference="0" hardness="Strong"/>
+                    <task id="158" name="3.4.6. Validar el Alcance Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="true" start="2026-12-04" duration="0" complete="0" expand="true">
+                        <depend id="162" type="2" difference="0" hardness="Rubber" />
+                        <depend id="160" type="2" difference="0" hardness="Rubber" />
+                        <depend id="161" type="2" difference="0" hardness="Rubber" />
                     </task>
                 </task>
             </task>
-            <task id="163" name="5. CIERRE" color="#1f4e79" meeting="false" start="2026-12-03" duration="5" complete="0" expand="true">
-                <task id="164" name="5.1. Validar entregables y aprobar la aceptación final" color="#8cb6ce" meeting="false" start="2026-12-03" duration="1" complete="0" expand="true">
-                    <depend id="165" type="2" difference="0" hardness="Strong"/>
+            <task id="118" name="4. MONITOREO Y CONTROL" color="#1f4e79" meeting="false" start="2026-11-17" duration="14" complete="50" expand="true">
+                <task id="126" name="4.1. 1ra Reunión de Monitoreo y Control (17/11)" color="#1f4e79" meeting="false" start="2026-11-17" duration="1" complete="100" expand="true">
+                    <task id="127" name="4.1.1. Presentar Informes 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-17" duration="1" complete="100" expand="true">
+                    </task>
+                    <task id="128" name="4.1.2. Presentar Cronograma actualizado 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-17" duration="1" complete="100" expand="true">
+                    </task>
+                    <task id="129" name="4.1.3. Presentar Módulo FACULTAD en la 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-17" duration="1" complete="100" expand="true">
+                    <depend id="171" type="2" difference="0" hardness="Rubber" /><depend id="172" type="2" difference="0" hardness="Rubber" /><depend id="173" type="2" difference="0" hardness="Rubber" /></task>
                 </task>
-                <task id="165" name="5.2. Presentar Carpeta Completa de Actas, Cronogramas e Informes" color="#8cb6ce" meeting="false" start="2026-12-04" duration="2" complete="0" expand="true">
-                    <depend id="166" type="2" difference="0" hardness="Strong"/>
+                <task id="137" name="4.2. 2da Reunión de Monitoreo y Control (24/11)" color="#1f4e79" meeting="false" start="2026-11-24" duration="1" complete="100" expand="true">
+                    <task id="138" name="4.2.1. Presentar Informes 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="100" expand="true">
+                    </task>
+                    <task id="139" name="4.2.2. Presentar Cronograma actualizado 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="100" expand="true">
+                    </task>
+                    <task id="140" name="4.2.3. Presentar Módulo MATERIA en la 2da Reunión" color="#8cb6ce" meeting="false" start="2026-11-24" duration="1" complete="100" expand="true">
+                    <depend id="174" type="2" difference="0" hardness="Rubber" /><depend id="175" type="2" difference="0" hardness="Rubber" /><depend id="176" type="2" difference="0" hardness="Rubber" /></task>
                 </task>
-                <task id="166" name="5.3. Presentar Informe de Cierre" color="#8cb6ce" meeting="false" start="2026-12-08" duration="1" complete="0" expand="true">
-                    <depend id="167" type="2" difference="0" hardness="Strong"/>
+                <task id="148" name="4.3. 3ra Reunión de Monitoreo y Control (30/11)" color="#1f4e79" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
+                    <task id="149" name="4.3.1. Presentar Informes 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
+                    </task>
+                    <task id="150" name="4.3.2. Presentar Cronograma actualizado 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
+                    </task>
+                    <task id="151" name="4.3.3. Presentar Módulo MATERIAL en la 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-30" duration="1" complete="0" expand="true">
+                    </task>
                 </task>
-                <task id="167" name="5.4. Presentar Software completo en funcionamiento" color="#8cb6ce" meeting="true" start="2026-12-09" duration="0" complete="0" expand="true">
+                <task id="159" name="4.4. 4ta Reunión de Monitoreo y Control (04/12)" color="#1f4e79" meeting="false" start="2026-12-04" duration="1" complete="0" expand="true">
+                    <task id="160" name="4.4.1. Presentar Informes 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-04" duration="1" complete="0" expand="true">
+                    </task>
+                    <task id="161" name="4.4.2. Presentar Cronograma actualizado 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-04" duration="1" complete="0" expand="true">
+                    </task>
+                    <task id="162" name="4.4.3. Presentar Módulo BIBLIOGRAFÍA en la 4ta Reunión" color="#8cb6ce" meeting="false" start="2026-12-04" duration="1" complete="0" expand="true">
+                        <depend id="164" type="2" difference="0" hardness="Rubber" />
+                    </task>
+                </task>
+            </task>
+            <task id="163" name="5. CIERRE" color="#1f4e79" meeting="false" start="2026-12-07" duration="5" complete="0" expand="true">
+                <task id="164" name="5.1. Validar entregables y aprobar la aceptación final" color="#8cb6ce" meeting="false" start="2026-12-07" duration="1" complete="0" expand="true">
+                    <depend id="165" type="2" difference="0" hardness="Rubber" />
+                </task>
+                <task id="165" name="5.2. Presentar Carpeta Completa de Actas, Cronogramas e Informes" color="#8cb6ce" meeting="false" start="2026-12-08" duration="2" complete="0" expand="true">
+                    <depend id="166" type="2" difference="0" hardness="Rubber" />
+                </task>
+                <task id="166" name="5.3. Presentar Informe de Cierre" color="#8cb6ce" meeting="false" start="2026-12-10" duration="1" complete="0" expand="true">
+                    <depend id="167" type="2" difference="0" hardness="Rubber" />
+                </task>
+                <task id="167" name="5.4. Presentar Software completo en funcionamiento" color="#8cb6ce" meeting="true" start="2026-12-11" duration="0" complete="0" expand="true">
                 </task>
             </task>
         </task>
     </tasks>
     <resources>
-        <resource id="0" name="Mauricio Bazzano" function="Default:1" contacts="" phone=""/>
-        <resource id="1" name="Luis Rolón" function="Default:0" contacts="" phone=""/>
-        <resource id="2" name="Rodrigo Garcete" function="Default:0" contacts="" phone=""/>
-        <resource id="3" name="Osvaldo Alvarenga" function="Default:0" contacts="" phone=""/>
-        <resource id="4" name="Dante Riquelme" function="Default:0" contacts="" phone=""/>
+        <resource id="0" name="Mauricio Bazzano" function="Default:1" contacts="" phone="" />
+        <resource id="1" name="Luis Rolón" function="Default:0" contacts="" phone="" />
+        <resource id="2" name="Rodrigo Garcete" function="Default:0" contacts="" phone="" />
+        <resource id="3" name="Osvaldo Alvarenga" function="Default:0" contacts="" phone="" />
+        <resource id="4" name="Dante Riquelme" function="Default:0" contacts="" phone="" />
     </resources>
     <allocations>
-        <allocation task-id="103" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="103" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="103" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="104" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="106" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="106" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="107" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="107" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="109" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="110" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="111" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="112" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="113" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="114" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="115" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="115" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="116" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="120" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="120" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="121" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="121" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="122" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="122" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="122" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="123" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="123" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="123" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="124" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="124" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="125" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="125" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="127" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="128" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="129" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="131" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="131" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="132" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="132" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="133" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="133" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="133" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="134" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="134" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="134" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="135" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="135" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="136" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="136" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="138" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="139" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="140" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="142" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="142" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="143" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="143" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="144" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="144" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="144" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="145" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="145" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="146" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="146" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="147" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="147" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="149" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="150" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="151" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="153" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="153" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="154" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="154" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="155" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="155" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="155" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="156" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="156" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="157" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="157" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="158" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="158" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="160" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="161" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="162" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="164" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="165" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="165" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="166" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="167" resource-id="0" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="167" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="167" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="167" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
-        <allocation task-id="167" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
-    </allocations>
-    <vacations/>
-    <previous/>
-    <roles roleset-name="Default"/>
+        <allocation task-id="103" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="103" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="103" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="104" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="106" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="106" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="107" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="107" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="109" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="110" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="111" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="112" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="113" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="114" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="115" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="115" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="116" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="120" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="120" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="121" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="121" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="122" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="122" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="122" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="123" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="123" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="123" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="124" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="124" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="125" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="125" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="127" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="128" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="129" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="131" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="131" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="132" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="132" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="133" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="133" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="133" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="134" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="134" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="134" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="135" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="135" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="136" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="136" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="138" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="139" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="140" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="142" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="142" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="143" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="143" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="144" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="144" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="144" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="145" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="145" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="146" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="146" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="147" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="147" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="149" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="150" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="151" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="153" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="153" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="154" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="154" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="155" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="155" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="155" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="156" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="156" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="157" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="157" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="158" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="158" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="160" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="161" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="162" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="164" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="165" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="165" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="166" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="167" resource-id="0" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="167" resource-id="1" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="167" resource-id="2" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="167" resource-id="3" function="Default:0" responsible="true" load="100.0" />
+        <allocation task-id="167" resource-id="4" function="Default:0" responsible="true" load="100.0" />
+    <allocation task-id="171" resource-id="4" function="Default:0" responsible="true" load="100.0" /><allocation task-id="172" resource-id="4" function="Default:0" responsible="true" load="100.0" /><allocation task-id="173" resource-id="4" function="Default:0" responsible="true" load="100.0" /><allocation task-id="174" resource-id="0" function="Default:0" responsible="true" load="100.0" /><allocation task-id="175" resource-id="0" function="Default:0" responsible="true" load="100.0" /><allocation task-id="176" resource-id="0" function="Default:0" responsible="true" load="100.0" /><allocation task-id="176" resource-id="1" function="Default:0" responsible="true" load="100.0" /><allocation task-id="176" resource-id="2" function="Default:0" responsible="true" load="100.0" /><allocation task-id="176" resource-id="3" function="Default:0" responsible="true" load="100.0" /><allocation task-id="176" resource-id="4" function="Default:0" responsible="true" load="100.0" /></allocations>
+    <vacations />
+    <previous />
+    <roles roleset-name="Default" />
 </project>
