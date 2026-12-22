@@ -62,6 +62,28 @@ class DatosTest(unittest.TestCase):
         self.repo = r = Repository(self.params, schema=self.schema)
         self.assertEqual(r.facultades()[0][2], 'Tecnología')
 
+    def test_carreras_pb04(self):
+        r = self.repo
+        r.guardar('FAC01', 'Tecnología'); r.guardar('FAC02', 'Ciencias')
+        fac = {f[1]: f[0] for f in r.facultades()}
+        with self.assertRaises(ValueError): r.guardar_carrera('INF', 'Informática', None)  # facultad obligatoria
+        r.guardar_carrera('inf', 'Informática', fac['FAC01'])
+        with self.assertRaises(ValueError): r.guardar_carrera('INF', 'Otra', fac['FAC01'])  # código duplicado
+        ident = r.carreras()[0][0]
+        self.assertEqual(r.carreras()[0][1:7], ('INF', 'Informática', 'Tecnología', True, True, fac['FAC01']))
+        r.guardar_carrera('INF', 'Ingeniería Informática', fac['FAC02'], ident)
+        self.assertEqual(r.carreras()[0][2:4], ('Ingeniería Informática', 'Ciencias'))
+        r.estado(fac['FAC02'], False)
+        with self.assertRaises(ValueError): r.guardar_carrera('ADM', 'Administración', fac['FAC02'])  # facultad inactiva
+        r.estado_carrera(ident, False)
+        self.assertEqual(r.carreras(inactive=False), [])
+        r.estado_carrera(ident, True)
+        r.guardar_materia('ALG', 'Algoritmos', 1, ident)
+        with self.assertRaises(ValueError): r.eliminar_carrera(ident)  # tiene materias
+        r.eliminar_materia(r.materias()[0][0])
+        r.eliminar_carrera(ident)
+        self.assertEqual(r.carreras(), [])
+
     def test_duplicados_sin_distinguir_mayusculas(self):
         self.repo.guardar('FAC01', 'Ciencias')
         self.repo.estado(self.repo.facultades()[0][0], False)
@@ -128,21 +150,29 @@ class DatosTest(unittest.TestCase):
             self.assertEqual(len(r.materiales(texto)), 1, texto)
         self.assertEqual(r.materiales('inexistente'), [])
         # duplicados y validaciones
-        with self.assertRaises(ValueError): r.guardar_material('LIB01', 'Otro', 'Libro', '', '')
-        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '9788437604947', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB01', 'Otro', 'Libro', '', '2000', autor, editorial)
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '9788437604947', '2000', autor, editorial)
         with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '978-84-376-0494-0', '')
         with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '1200')
         with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', 'dos mil')
         with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Disco', '', '')
         with self.assertRaises(ValueError): r.guardar_material('', 'Otro', 'Libro', '', '')
-        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '', 9999)
-        # material sin datos opcionales
-        r.guardar_material('rev01', 'Revista de Informática', 'Revista', '', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '2000', 9999, editorial)
+        # PB-09: autor, editorial y año obligatorios; no se repite título+autor+editorial+año
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '2000', None, editorial)
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '2000', autor, None)
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '', autor, editorial)
+        with self.assertRaises(ValueError) as error:
+            r.guardar_material('LIB02', 'CIEN AÑOS DE SOLEDAD', 'Libro', '', '1967', autor, editorial)
+        self.assertIn('ya está registrado', str(error.exception))
+        # misma obra, otra edición (otro año): permitido; ISBN opcional
+        r.guardar_material('lib02', 'Cien años de soledad', 'Libro', '', '2007', autor, editorial)
         self.assertEqual(len(r.materiales()), 2)
-        # modificación: quitar autor y editorial
-        r.guardar_material('LIB01', 'Cien años de soledad (ed. 2007)', 'Libro', '', '2007', None, None, ident)
+        # modificación
+        r.guardar_material('LIB01', 'Cien años de soledad (ed. 1982)', 'Libro', '', '1982', autor, editorial, ident)
         fila = [m for m in r.materiales() if m[0] == ident][0]
-        self.assertEqual(fila[2:8], ('Cien años de soledad (ed. 2007)', 'Libro', '', 2007, '', ''))
+        self.assertEqual(fila[2:8], ('Cien años de soledad (ed. 1982)', 'Libro', '', 1982,
+                                     'Gabriel García Márquez', 'Cátedra'))
         # baja lógica
         r.estado_material(ident, False)
         self.assertEqual(len(r.materiales(inactive=False)), 1)
@@ -152,6 +182,7 @@ class DatosTest(unittest.TestCase):
         r = self.repo
         autor, editorial, material = self._material()
         with self.assertRaises(ValueError): r.guardar_autor('', 'Sin nombre')
+        with self.assertRaises(ValueError): r.guardar_autor('GABRIEL', 'garcía márquez')  # PB-07 duplicado
         with self.assertRaises(ValueError): r.guardar_editorial('cátedra')
         r.guardar_autor('Gabo', 'García Márquez', autor)
         self.assertEqual(r.autores('gabo')[0][1], 'Gabo')
@@ -169,7 +200,10 @@ class DatosTest(unittest.TestCase):
     def test_bibliografia(self):
         r = self.repo
         _, _, material = self._material()
-        r.guardar_material('LIB02', 'Ingeniería de Software', 'Libro', '', '')
+        r.guardar_autor('Roger', 'Pressman'); r.guardar_editorial('McGraw-Hill')
+        pressman = [a[0] for a in r.autores() if a[2] == 'Pressman'][0]
+        mcgraw = [e[0] for e in r.editoriales() if e[1] == 'McGraw-Hill'][0]
+        r.guardar_material('LIB02', 'Ingeniería de Software', 'Libro', '', '2002', pressman, mcgraw)
         otro = [m[0] for m in r.materiales() if m[1] == 'LIB02'][0]
         r.carrera('INF', 'Informática'); r.carrera('ADM', 'Administración')
         ids = {c[1]: c[0] for c in r.carreras()}
@@ -185,6 +219,8 @@ class DatosTest(unittest.TestCase):
         self.assertEqual(len(r.bibliografia(carrera=ids['ADM'])), 1)
         self.assertEqual(len(r.bibliografia(query='ingeniería')), 1)
         self.assertEqual(len(r.bibliografia(query='márquez')), 2)
+        self.assertEqual(len(r.bibliografia(query='gpi')), 2)  # PB-12: por código de materia
+        self.assertEqual(len(r.bibliografia(query='economía')), 1)  # por nombre de materia
         fila = r.bibliografia(materia=gpi)[0]
         self.assertEqual(fila[1:8], ('Informática', 'GPI', 'Gestión de Proyectos', 8, 'Básica', 'LIB01',
                                      'Cien años de soledad'))

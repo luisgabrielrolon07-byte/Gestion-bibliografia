@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS carreras (
     nombre VARCHAR(120) NOT NULL,
     facultad_id INTEGER REFERENCES facultades(id));
 CREATE UNIQUE INDEX IF NOT EXISTS carreras_codigo_uk ON carreras (upper(codigo));
+ALTER TABLE carreras ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
 -- Módulo Materia: cada materia pertenece a una carrera.
 CREATE TABLE IF NOT EXISTS materias (
     id SERIAL PRIMARY KEY,
@@ -51,6 +52,7 @@ CREATE TABLE IF NOT EXISTS editoriales (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(120) NOT NULL,
     activo BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE UNIQUE INDEX IF NOT EXISTS autores_nombre_uk ON autores (upper(nombre), upper(apellido));
 CREATE UNIQUE INDEX IF NOT EXISTS editoriales_nombre_uk ON editoriales (upper(nombre));
 CREATE TABLE IF NOT EXISTS materiales (
     id SERIAL PRIMARY KEY,
@@ -65,6 +67,9 @@ CREATE TABLE IF NOT EXISTS materiales (
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS isbn VARCHAR(13);
 CREATE UNIQUE INDEX IF NOT EXISTS materiales_codigo_uk ON materiales (upper(codigo));
 CREATE UNIQUE INDEX IF NOT EXISTS materiales_isbn_uk ON materiales (isbn) WHERE isbn IS NOT NULL;
+-- PB-09: el mismo título con el mismo autor, editorial y año es un registro duplicado.
+CREATE UNIQUE INDEX IF NOT EXISTS materiales_duplicado_uk
+    ON materiales (upper(titulo), autor_id, editorial_id, anio);
 -- Módulo Bibliografía: qué material usa cada materia (básica o complementaria).
 CREATE TABLE IF NOT EXISTS bibliografia (
     id SERIAL PRIMARY KEY,
@@ -163,10 +168,36 @@ class Repository:
             'WHERE (%s OR activo) AND (strpos(lower(nombre),lower(%s))>0 OR strpos(lower(codigo),lower(%s))>0) '
             'ORDER BY nombre', (inactive, query, query)).fetchall()
 
-    def carreras(self):
+    def carreras(self, inactive=True):
+        """Filas: id, código, nombre, facultad, facultad activa, carrera activa, facultad_id."""
         return self.db.execute(
-            'SELECT c.id,c.codigo,c.nombre,f.nombre,f.activo FROM carreras c '
-            'LEFT JOIN facultades f ON f.id=c.facultad_id ORDER BY c.nombre').fetchall()
+            'SELECT c.id,c.codigo,c.nombre,f.nombre,f.activo,c.activo,c.facultad_id FROM carreras c '
+            'LEFT JOIN facultades f ON f.id=c.facultad_id WHERE (%s OR c.activo) ORDER BY c.nombre',
+            (inactive,)).fetchall()
+
+    def guardar_carrera(self, codigo, nombre, facultad, ident=None):
+        """Módulo Materia (PB-04): la facultad es obligatoria y debe estar activa."""
+        codigo = self._texto(codigo, 'el código de la carrera', 20).upper()
+        nombre = self._texto(nombre, 'el nombre de la carrera', 120)
+        if facultad is None or not self.db.execute('SELECT 1 FROM facultades WHERE id=%s AND activo', (facultad,)).fetchone():
+            raise ValueError('Elegí la facultad de la carrera (debe estar activa).')
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO carreras(codigo,nombre,facultad_id) VALUES (%s,%s,%s)',
+                                    (codigo, nombre, facultad))
+                else:
+                    self.db.execute('UPDATE carreras SET codigo=%s,nombre=%s,facultad_id=%s WHERE id=%s',
+                                    (codigo, nombre, facultad, ident))
+        except psycopg.errors.UniqueViolation:
+            raise ValueError('El código de carrera ya existe.') from None
+
+    def estado_carrera(self, ident, active):
+        self._estado('carreras', ident, active)
+
+    def eliminar_carrera(self, ident):
+        self._eliminar('carreras', ident, 'No se puede eliminar: la carrera tiene materias registradas. '
+                                          'Podés desactivarla.')
 
     def guardar(self, codigo, nombre, ident=None):
         codigo, nombre = codigo.strip().upper(), nombre.strip()
@@ -289,11 +320,14 @@ class Repository:
     def guardar_autor(self, nombre, apellido, ident=None):
         nombre = self._texto(nombre, 'el nombre del autor', 80)
         apellido = self._texto(apellido, 'el apellido del autor', 80, obligatorio=False)
-        with self.db.transaction():
-            if ident is None:
-                self.db.execute('INSERT INTO autores(nombre,apellido) VALUES (%s,%s)', (nombre, apellido))
-            else:
-                self.db.execute('UPDATE autores SET nombre=%s,apellido=%s WHERE id=%s', (nombre, apellido, ident))
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO autores(nombre,apellido) VALUES (%s,%s)', (nombre, apellido))
+                else:
+                    self.db.execute('UPDATE autores SET nombre=%s,apellido=%s WHERE id=%s', (nombre, apellido, ident))
+        except psycopg.errors.UniqueViolation:
+            raise ValueError('Ese autor ya está registrado.') from None
 
     def estado_autor(self, ident, active):
         self._estado('autores', ident, active)
@@ -344,16 +378,14 @@ class Repository:
             raise ValueError('Elegí un tipo de material de la lista.')
         isbn = normalizar_isbn(isbn)
         anio = str(anio or '').strip()
-        if anio:
-            if not anio.isdigit() or not 1450 <= int(anio) <= 2100:
-                raise ValueError('El año debe ser un número entre 1450 y 2100.')
-            anio = int(anio)
-        else:
-            anio = None
-        if autor is not None and not self.db.execute('SELECT 1 FROM autores WHERE id=%s', (autor,)).fetchone():
-            raise ValueError('Seleccioná un autor existente.')
-        if editorial is not None and not self.db.execute('SELECT 1 FROM editoriales WHERE id=%s', (editorial,)).fetchone():
-            raise ValueError('Seleccioná una editorial existente.')
+        if not anio.isdigit() or not 1450 <= int(anio) <= 2100:
+            raise ValueError('Completá el año de publicación: un número entre 1450 y 2100.')
+        anio = int(anio)
+        # PB-09: autor y editorial son obligatorios y deben existir.
+        if autor is None or not self.db.execute('SELECT 1 FROM autores WHERE id=%s', (autor,)).fetchone():
+            raise ValueError('Elegí el autor del material (registralo antes en la pestaña Autores).')
+        if editorial is None or not self.db.execute('SELECT 1 FROM editoriales WHERE id=%s', (editorial,)).fetchone():
+            raise ValueError('Elegí la editorial del material (registrala antes en la pestaña Editoriales).')
         datos = (codigo, titulo, tipo, isbn, anio, autor, editorial)
         try:
             with self.db.transaction():
@@ -364,7 +396,10 @@ class Repository:
                     self.db.execute('UPDATE materiales SET codigo=%s,titulo=%s,tipo=%s,isbn=%s,anio=%s,'
                                     'autor_id=%s,editorial_id=%s WHERE id=%s', datos + (ident,))
         except psycopg.errors.UniqueViolation as exc:
-            campo = 'ISBN' if 'isbn' in str(exc) else 'código'
+            indice = exc.diag.constraint_name or ''
+            if 'duplicado' in indice:
+                raise ValueError('Ese material ya está registrado (mismo título, autor, editorial y año).') from None
+            campo = 'ISBN' if 'isbn' in indice else 'código'
             raise ValueError(f'Ya existe un material con ese {campo}.') from None
 
     def estado_material(self, ident, active):
@@ -387,9 +422,10 @@ class Repository:
             'LEFT JOIN editoriales e ON e.id=m.editorial_id '
             'WHERE (%s::integer IS NULL OR c.id=%s) AND (%s::integer IS NULL OR ma.id=%s) '
             'AND (strpos(lower(m.titulo),lower(%s))>0 OR strpos(lower(ma.nombre),lower(%s))>0 '
+            'OR strpos(lower(ma.codigo),lower(%s))>0 '
             "OR strpos(lower(COALESCE(a.nombre||' '||a.apellido,'')),lower(%s))>0) "
             "ORDER BY c.nombre,ma.semestre,ma.nombre,b.tipo,m.titulo",
-            (carrera, carrera, materia, materia, query, query, query)).fetchall()
+            (carrera, carrera, materia, materia, query, query, query, query)).fetchall()
 
     def asociar_bibliografia(self, materia, material, tipo='Básica', ident=None):
         if tipo not in TIPOS_BIBLIOGRAFIA:
@@ -535,6 +571,7 @@ class App(tk.Tk):
         modules.add_command(label='Facultad · Facultades',command=lambda:self.show_facultad(0))
         modules.add_command(label='Facultad · Asociación Facultad–Carrera',command=lambda:self.show_facultad(1))
         modules.add_command(label='Materia · Materias',command=lambda:self.show_materia(0))
+        modules.add_command(label='Materia · Carreras',command=lambda:self.show_materia(1))
         modules.add_command(label='Material · Materiales',command=lambda:self.show_material(0))
         modules.add_command(label='Material · Autores',command=lambda:self.show_material(1))
         modules.add_command(label='Material · Editoriales',command=lambda:self.show_material(2))
@@ -576,8 +613,12 @@ class App(tk.Tk):
         self.tabs_mat=ttk.Notebook(self.module_mat)
         self.tabs_mat.pack(fill='both',expand=True,padx=20,pady=8)
         self.mat=ttk.Frame(self.tabs_mat,padding=16)
+        self.car=ttk.Frame(self.tabs_mat,padding=16)
         self.tabs_mat.add(self.mat,text='Materias')
+        self.tabs_mat.add(self.car,text='Carreras')
+        self.carrera_selected=None
         self.build_mat()
+        self.build_carreras()
         # Módulos Material y Bibliografía (material.py y bibliografia.py)
         self.module_material=MaterialModule(self,self,TIPOS_MATERIAL)
         self.module_biblio=BibliografiaModule(self,self,TIPOS_BIBLIOGRAFIA)
@@ -770,18 +811,9 @@ class App(tk.Tk):
         self.faculty_box.pack(side='left')
         ttk.Button(row,text='Asociar / cambiar',command=lambda:self.run(lambda:self.link(False))).pack(side='left',padx=8)
         ttk.Button(row,text='Quitar vínculo',style='Peligro.TButton',command=lambda:self.run(lambda:self.link(True))).pack(side='left')
-        seed=ttk.LabelFrame(self.links,text='Registro mínimo de carreras para probar la asociación',padding=10)
-        seed.pack(fill='x',pady=15)
-        self.cc=tk.StringVar(); self.cn=tk.StringVar()
-        ttk.Label(seed,text='Código').grid(row=0,column=0)
-        ttk.Entry(seed,textvariable=self.cc,width=15).grid(row=0,column=1,padx=5)
-        ttk.Label(seed,text='Nombre').grid(row=0,column=2)
-        ttk.Entry(seed,textvariable=self.cn,width=35).grid(row=0,column=3,padx=5)
-        ttk.Button(seed,text='Registrar carrera',command=lambda:self.run(self.add_career)).grid(row=0,column=4)
-
-    def add_career(self):
-        self.repo.carrera(self.cc.get(),self.cn.get())
-        self.cc.set(''); self.cn.set('')
+        aviso=ttk.Frame(self.links); aviso.pack(fill='x',pady=15)
+        ttk.Label(aviso,text='Las carreras se registran, modifican y dan de baja en Materia > Carreras.').pack(side='left')
+        ttk.Button(aviso,text='Ir a Carreras',command=lambda:self.show_materia(1)).pack(side='left',padx=8)
 
     def link(self,remove):
         ids=self.career_tree.selection()
@@ -801,7 +833,7 @@ class App(tk.Tk):
         self.faculty_box['values']=[f'{f[1]} · {f[2]}' for f in faculties]
         self.faculty_box.set('')
         self.career_tree.delete(*self.career_tree.get_children())
-        for ident,code,name,faculty,active in self.repo.carreras():
+        for ident,code,name,faculty,active,*_ in self.repo.carreras():
             self.career_tree.insert('','end',iid=str(ident),values=(code,name,faculty or 'Sin vínculo',('Activa' if active else 'Inactiva') if faculty else '—'))
         self.refresh_materias()
         if hasattr(self,'module_biblio'):
@@ -810,7 +842,11 @@ class App(tk.Tk):
 
     # --- Módulo Materia ---
     def build_mat(self):
-        ttk.Label(self.mat,text='Registro y gestión de materias por carrera.').pack(anchor='w')
+        bar=ttk.Frame(self.mat); bar.pack(fill='x')
+        ttk.Label(bar,text='Ver materias de la carrera:').pack(side='left')
+        self.materia_filtro=ttk.Combobox(bar,state='readonly',width=45)
+        self.materia_filtro.pack(side='left',padx=8)
+        self.materia_filtro.bind('<<ComboboxSelected>>',lambda e:self.refresh_materias())
         self.materia_tree=self.table(self.mat,('Código','Semestre','Materia','Carrera','Estado'))
         self.materia_tree.bind('<<TreeviewSelect>>',self.select_materia)
         form=ttk.Frame(self.mat); form.pack(fill='x',pady=12)
@@ -881,9 +917,90 @@ class App(tk.Tk):
         carreras=self.repo.carreras()
         self.materia_carrera_ids=[c[0] for c in carreras]
         self.materia_box['values']=[f'{c[1]} · {c[2]}' for c in carreras]
-        for ident,codigo,nombre,semestre,carrera,*resto in self.repo.materias():
+        # PB-06: filtro para consultar las materias de una carrera.
+        idx=self.materia_filtro.current()
+        filtro=self.filtro_carrera_ids[idx] if idx>0 and getattr(self,'filtro_carrera_ids',None) else None
+        self.filtro_carrera_ids=[None]+[c[0] for c in carreras]
+        self.materia_filtro['values']=['(todas las carreras)']+[f'{c[1]} · {c[2]}' for c in carreras]
+        self.materia_filtro.current(self.filtro_carrera_ids.index(filtro) if filtro in self.filtro_carrera_ids else 0)
+        self.refresh_carreras(carreras)
+        for ident,codigo,nombre,semestre,carrera,*resto in self.repo.materias(filtro):
             activa=resto[0] if resto else True
             self.materia_tree.insert('','end',iid=str(ident),values=(codigo,semestre,nombre,carrera,'Activa' if activa else 'Inactiva'))
+
+    # --- Módulo Materia: carreras (PB-04) ---
+    def build_carreras(self):
+        ttk.Label(self.car,text='Cada carrera tiene código, nombre y facultad (obligatoria).').pack(anchor='w')
+        self.carrera_tree=self.table(self.car,('Código','Carrera','Facultad','Estado'))
+        self.carrera_tree.bind('<<TreeviewSelect>>',self.select_carrera)
+        form=ttk.Frame(self.car); form.pack(fill='x',pady=12)
+        self.kc=tk.StringVar(); self.kn=tk.StringVar()
+        for col,texto in enumerate(('Código *','Nombre *','Facultad *')):
+            ttk.Label(form,text=texto).grid(row=0,column=col,sticky='w',padx=(0 if col==0 else 10,0))
+        ttk.Entry(form,textvariable=self.kc,width=15).grid(row=1,column=0)
+        ttk.Entry(form,textvariable=self.kn,width=40).grid(row=1,column=1,padx=(10,0))
+        self.carrera_fac_box=ttk.Combobox(form,state='readonly',width=40)
+        self.carrera_fac_box.grid(row=1,column=2,padx=(10,0))
+        buttons=ttk.Frame(self.car); buttons.pack(fill='x')
+        ttk.Button(buttons,text='Nuevo / limpiar',command=self.clear_carrera).pack(side='left')
+        ttk.Button(buttons,text='Guardar carrera',command=lambda:self.run(self.save_carrera)).pack(side='left',padx=6)
+        ttk.Button(buttons,text='Desactivar',style='Peligro.TButton',command=lambda:self.change_state_carrera(False)).pack(side='left')
+        ttk.Button(buttons,text='Reactivar',command=lambda:self.change_state_carrera(True)).pack(side='left',padx=6)
+        ttk.Button(buttons,text='Eliminar',style='Peligro.TButton',command=self.delete_carrera).pack(side='left')
+        ttk.Label(self.car,text='Una carrera con materias no se elimina: se desactiva.').pack(anchor='w',pady=10)
+
+    def refresh_carreras(self,carreras):
+        self.carrera_tree.delete(*self.carrera_tree.get_children())
+        self.carreras_por_id={c[0]:c for c in carreras}
+        for ident,codigo,nombre,facultad,_,activa,*_ in carreras:
+            self.carrera_tree.insert('','end',iid=str(ident),values=(codigo,nombre,facultad or 'Sin facultad','Activa' if activa else 'Inactiva'))
+        facultades=self.repo.facultades()
+        self.carrera_fac_ids=[f[0] for f in facultades]
+        self.carrera_fac_box['values']=[f'{f[1]} · {f[2]}' for f in facultades]
+
+    def select_carrera(self,event=None):
+        sel=self.carrera_tree.selection()
+        if not sel:
+            return
+        fila=self.carreras_por_id.get(int(sel[0]))
+        if not fila:
+            return
+        self.carrera_selected=fila[0]
+        self.kc.set(fila[1]); self.kn.set(fila[2])
+        facultad=fila[6] if len(fila)>6 else None
+        if facultad in self.carrera_fac_ids:
+            self.carrera_fac_box.current(self.carrera_fac_ids.index(facultad))
+        else:
+            self.carrera_fac_box.set('')
+
+    def clear_carrera(self):
+        self.carrera_selected=None
+        self.kc.set(''); self.kn.set(''); self.carrera_fac_box.set('')
+        self.carrera_tree.selection_remove(self.carrera_tree.selection())
+
+    def save_carrera(self):
+        idx=self.carrera_fac_box.current()
+        self.repo.guardar_carrera(self.kc.get(),self.kn.get(),self.carrera_fac_ids[idx] if idx>=0 else None,self.carrera_selected)
+        self.clear_carrera()
+
+    def change_state_carrera(self,active):
+        if self.carrera_selected is None:
+            messagebox.showinfo('Seleccioná una carrera','Primero seleccioná una fila de la tabla.',parent=self)
+            return
+        ident=self.carrera_selected
+        if messagebox.askyesno('Confirmación',('¿Reactivar' if active else '¿Desactivar')+' la carrera seleccionada?',parent=self):
+            self.clear_carrera()
+            self.run(lambda:self.repo.estado_carrera(ident,active))
+
+    def delete_carrera(self):
+        if self.carrera_selected is None:
+            messagebox.showinfo('Seleccioná una carrera','Primero seleccioná una fila de la tabla.',parent=self)
+            return
+        ident=self.carrera_selected
+        if messagebox.askyesno('Confirmación',f'¿Eliminar la carrera {self.kc.get()} · {self.kn.get()}?\n'
+                               'Esta acción no se puede deshacer.',icon='warning',parent=self):
+            self.clear_carrera()
+            self.run(lambda:self.repo.eliminar_carrera(ident))
 
     def help(self):
         win=tk.Toplevel(self,bg=BLANCO); win.title('Manual de usuario · F1'); win.geometry('720x520')
@@ -892,7 +1009,7 @@ class App(tk.Tk):
         if self.screen=='home':
             section='MENÚ PRINCIPAL'
         elif self.screen=='materia':
-            section='MATERIAS'
+            section=('MATERIAS','CARRERAS')[self.tabs_mat.index(self.tabs_mat.select())]
         elif self.screen=='material':
             section=('MATERIALES','AUTORES','EDITORIALES')[self.module_material.tabs.index(self.module_material.tabs.select())]
         elif self.screen=='bibliografia':

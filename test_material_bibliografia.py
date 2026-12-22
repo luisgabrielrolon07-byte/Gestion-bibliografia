@@ -36,8 +36,12 @@ class ReporteTest(unittest.TestCase):
         texto = texto_reporte(FILAS, 'Informática')
         self.assertIn('CARRERA: Informática', texto)
         self.assertEqual(texto.count('CARRERA:'), 1)
-        self.assertIn('GPI · Gestión de Proyectos (semestre 8)', texto)
-        self.assertIn('[Complementaria] Otro libro', texto)
+        self.assertIn('MATERIA: GPI · Gestión de Proyectos (semestre 8)', texto)
+        gpi = texto.split('MATERIA: GPI')[1].split('MATERIA:')[0]
+        self.assertLess(gpi.index('Bibliografía básica:'), gpi.index('1. Cien años de soledad'))
+        self.assertLess(gpi.index('Bibliografía complementaria:'), gpi.index('1. Otro libro'))
+        alg = texto.split('MATERIA: ALG')[1]
+        self.assertIn('(sin registros)', alg)  # ALG no tiene complementaria
         self.assertIn('ISBN 9788437604947', texto)
         self.assertIn('Filtro: Informática', texto)
         self.assertIn('Total: 3 referencias en 2 materias.', texto)

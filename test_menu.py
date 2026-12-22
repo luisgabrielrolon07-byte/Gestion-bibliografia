@@ -9,7 +9,7 @@ import app
 
 class RepoFalso:
     def facultades(self, query='', inactive=False): return []
-    def carreras(self): return []
+    def carreras(self, inactive=True): return []
     def materias(self, carrera=None): return []
     def autores(self, query='', inactive=True): return []
     def editoriales(self, query='', inactive=True): return []
@@ -98,6 +98,7 @@ class MenuTest(unittest.TestCase):
         manual = (app.RES_DIR / 'MANUAL.txt').read_text(encoding='utf-8')
         casos = [(self.app.show_home, 'MENÚ PRINCIPAL'), (lambda: self.app.show_facultad(0), 'FACULTADES'),
                  (lambda: self.app.show_facultad(1), 'ASOCIACIONES'), (self.app.show_materia, 'MATERIAS'),
+                 (lambda: self.app.show_materia(1), 'CARRERAS'),
                  (lambda: self.app.show_material(0), 'MATERIALES'), (lambda: self.app.show_material(1), 'AUTORES'),
                  (lambda: self.app.show_material(2), 'EDITORIALES'),
                  (lambda: self.app.show_bibliografia(0), 'BIBLIOGRAFÍA POR MATERIA'),
@@ -219,7 +220,8 @@ class MenuTest(unittest.TestCase):
 
 class RepoConDatos(RepoFalso):
     """Devuelve filas con la misma forma que las consultas de Repository."""
-    def carreras(self): return [(1, 'INF', 'Informática', 'Tecnología', True)]
+    def carreras(self, inactive=True): return [(1, 'INF', 'Informática', 'Tecnología', True, True, 7)]
+    def facultades(self, query='', inactive=False): return [(7, 'FAC01', 'Tecnología', True)]
     def materias(self, carrera=None): return [(10, 'GPI', 'Gestión de Proyectos', 8, 'Informática', True)]
     def autores(self, query='', inactive=True): return [(4, 'Gabriel', 'García Márquez', True)]
     def editoriales(self, query='', inactive=True): return [(5, 'Cátedra', True), (6, 'Vieja', False)]
@@ -261,7 +263,9 @@ class ModulosConDatosTest(unittest.TestCase):
     def test_bibliografia_carga_y_guarda(self):
         b = self.app.module_biblio
         self.assertEqual(b.tree.item('30', 'values')[1], 'Básica')
-        self.assertEqual(b.tree_rep.item('30', 'values')[8], '9788437604947')
+        self.assertEqual(b.trees_rep['Básica'].item('30', 'values')[7], '9788437604947')
+        self.assertEqual(b.trees_rep['Complementaria'].get_children(), ())  # por separado
+        self.assertEqual(b.titulos_rep['Básica'].get(), 'Bibliografía básica (1)')
         self.assertEqual(b.total.get(), '1 referencias')
         b.tree.selection_set('30'); b.seleccionar()
         self.assertEqual(b.seleccion, 30)
@@ -274,6 +278,21 @@ class ModulosConDatosTest(unittest.TestCase):
         b.limpiar()
         with self.assertRaises(ValueError):
             b.guardar()
+
+    def test_carreras_y_filtro_de_materias(self):
+        self.app.show_materia(1)
+        self.assertEqual(self.app.tabs_mat.index(self.app.tabs_mat.select()), 1)
+        self.assertEqual(self.app.carrera_tree.item('1', 'values'), ('INF', 'Informática', 'Tecnología', 'Activa'))
+        self.app.carrera_tree.selection_set('1'); self.app.select_carrera()
+        self.assertEqual(self.app.carrera_fac_box.get(), 'FAC01 · Tecnología')
+        self.app.repo.guardar_carrera = mock.Mock()
+        self.app.save_carrera()
+        self.app.repo.guardar_carrera.assert_called_once_with('INF', 'Informática', 7, 1)
+        # filtro de materias por carrera (PB-06)
+        self.app.repo.materias = mock.Mock(return_value=[])
+        self.app.materia_filtro.current(1)
+        self.app.refresh_materias()
+        self.app.repo.materias.assert_called_with(1)
 
     def test_reporte_con_filtro(self):
         b = self.app.module_biblio

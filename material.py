@@ -6,8 +6,8 @@ ventana principal (app.run, app.table), igual que los módulos Facultad y Materi
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-SIN_AUTOR = '(sin autor)'
-SIN_EDITORIAL = '(sin editorial)'
+SIN_AUTOR = '(elegí un autor)'
+SIN_EDITORIAL = '(elegí una editorial)'
 
 
 def estado(activo):
@@ -79,7 +79,7 @@ class MaterialModule(ttk.Frame):
         form = ttk.Frame(self.tab_mat); form.pack(fill='x', pady=12)
         self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio = (tk.StringVar() for _ in range(4))
         self.m_tipo = tk.StringVar(value=self.tipos[0])
-        etiquetas = ('Código *', 'Título *', 'Tipo *', 'ISBN', 'Año')
+        etiquetas = ('Código *', 'Título *', 'Tipo *', 'ISBN', 'Año *')
         for col, texto in enumerate(etiquetas):
             ttk.Label(form, text=texto).grid(row=0, column=col, sticky='w', padx=(0 if col == 0 else 10, 0))
         ttk.Entry(form, textvariable=self.m_codigo, width=12).grid(row=1, column=0, sticky='ew')
@@ -88,8 +88,8 @@ class MaterialModule(ttk.Frame):
                      width=12).grid(row=1, column=2, padx=(10, 0))
         ttk.Entry(form, textvariable=self.m_isbn, width=18).grid(row=1, column=3, padx=(10, 0))
         ttk.Entry(form, textvariable=self.m_anio, width=6).grid(row=1, column=4, padx=(10, 0))
-        ttk.Label(form, text='Autor').grid(row=2, column=0, sticky='w', pady=(8, 0))
-        ttk.Label(form, text='Editorial').grid(row=2, column=1, sticky='w', padx=(10, 0), pady=(8, 0))
+        ttk.Label(form, text='Autor *').grid(row=2, column=0, sticky='w', pady=(8, 0))
+        ttk.Label(form, text='Editorial *').grid(row=2, column=1, sticky='w', padx=(10, 0), pady=(8, 0))
         self.cb_autor = ttk.Combobox(form, state='readonly', width=30)
         self.cb_autor.grid(row=3, column=0, sticky='ew')
         self.cb_editorial = ttk.Combobox(form, state='readonly', width=40)
@@ -98,7 +98,7 @@ class MaterialModule(ttk.Frame):
         self._botones(self.tab_mat, self.limpiar_material, self.guardar_material,
                       self.estado_material, self.eliminar_material)
         ttk.Label(self.tab_mat, text='Los autores y las editoriales se registran en sus pestañas. '
-                                     'El ISBN es opcional (10 o 13 dígitos, con o sin guiones).').pack(anchor='w', pady=10)
+                                     'No se repiten código, ISBN ni el mismo título con igual autor, editorial y año.').pack(anchor='w', pady=10)
 
     def seleccionar_material(self, _event=None):
         sel = self.tree_mat.selection()

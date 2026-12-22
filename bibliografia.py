@@ -6,6 +6,8 @@ un reporte que se puede ver, guardar como texto o exportar a Excel (CSV).
 """
 import csv
 import datetime
+import os
+import tempfile
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
@@ -22,16 +24,24 @@ def texto_reporte(filas, filtro=''):
     if not filas:
         lineas.append('No hay bibliografía registrada para el filtro elegido.')
         return '\n'.join(lineas)
-    carrera = materia = None
-    for _, car, cod_mat, mat, sem, tipo, _, titulo, autor, editorial, anio, isbn, *_ in filas:
+    # Agrupa por carrera y materia, y dentro de cada materia separa básica y complementaria (PB-13).
+    grupos = {}
+    for fila in filas:
+        grupos.setdefault((fila[1], fila[12], fila[2], fila[3], fila[4]), []).append(fila)
+    carrera = None
+    for (car, _, cod_mat, mat, sem), refs in grupos.items():
         if car != carrera:
-            carrera, materia = car, None
+            carrera = car
             lineas += ['=' * 70, f'CARRERA: {car}', '=' * 70]
-        if (cod_mat, mat) != materia:
-            materia = (cod_mat, mat)
-            lineas += ['', f'{cod_mat} · {mat} (semestre {sem})']
-        datos = ', '.join(x for x in (autor, editorial, str(anio or '')) if x)
-        lineas.append(f'  [{tipo}] {titulo}' + (f' — {datos}' if datos else '') + (f' · ISBN {isbn}' if isbn else ''))
+        lineas += ['', f'MATERIA: {cod_mat} · {mat} (semestre {sem})']
+        for tipo in ('Básica', 'Complementaria'):
+            lineas.append(f'  Bibliografía {tipo.lower()}:')
+            items = [r for r in refs if r[5] == tipo]
+            for n, (*_, titulo, autor, editorial, anio, isbn, _a, _b) in enumerate(items, 1):
+                datos = '. '.join(x for x in (autor, editorial, str(anio or '')) if x)
+                lineas.append(f'    {n}. {titulo}' + (f'. {datos}' if datos else '') + (f'. ISBN {isbn}' if isbn else ''))
+            if not items:
+                lineas.append('    (sin registros)')
     materias = len({f[12] for f in filas})
     lineas += ['', f'Total: {len(filas)} referencias en {materias} materias.']
     return '\n'.join(lineas)
@@ -150,17 +160,26 @@ class BibliografiaModule(ttk.Frame):
         self.f_materia = ttk.Combobox(bar, state='readonly', width=40)
         self.f_materia.grid(row=0, column=3, padx=6, sticky='w')
         self.f_materia.bind('<<ComboboxSelected>>', lambda e: self.refresh())
-        ttk.Label(bar, text='Buscar por título, materia o autor:').grid(row=1, column=0, columnspan=2, sticky='w', pady=(8, 0))
+        ttk.Label(bar, text='Buscar por código o nombre de materia, título o autor:').grid(row=1, column=0, columnspan=2, sticky='w', pady=(8, 0))
         self.f_texto = tk.StringVar()
         ttk.Entry(bar, textvariable=self.f_texto, width=40).grid(row=1, column=2, columnspan=2, sticky='w', pady=(8, 0))
         self.f_texto.trace_add('write', lambda *a: self.refresh())
-        self.tree_rep = self.app.table(self.tab_rep, ('Carrera', 'Materia', 'Sem.', 'Tipo', 'Título', 'Autor',
-                                                      'Editorial', 'Año', 'ISBN'))
-        for col, ancho in (('Carrera', 100), ('Materia', 150), ('Sem.', 40), ('Tipo', 95), ('Título', 170),
-                           ('Autor', 120), ('Editorial', 85), ('Año', 45), ('ISBN', 100)):
-            self.tree_rep.column(col, width=ancho)
-        buttons = ttk.Frame(self.tab_rep); buttons.pack(fill='x')
-        ttk.Button(buttons, text='Ver reporte', command=self.ver_reporte).pack(side='left')
+        # PB-12: la bibliografía básica y la complementaria se muestran por separado.
+        self.trees_rep = {}
+        self.titulos_rep = {}
+        for tipo in self.tipos:
+            self.titulos_rep[tipo] = tk.StringVar(value=f'Bibliografía {tipo.lower()}')
+            ttk.Label(self.tab_rep, textvariable=self.titulos_rep[tipo], font=('Arial', 10, 'bold')).pack(anchor='w', pady=(8, 0))
+            tree = self.app.table(self.tab_rep, ('Carrera', 'Materia', 'Sem.', 'Título', 'Autor', 'Editorial', 'Año', 'ISBN'))
+            tree.master.pack_configure(pady=(2, 4))
+            tree.configure(height=5)
+            for col, ancho in (('Carrera', 110), ('Materia', 170), ('Sem.', 40), ('Título', 190), ('Autor', 130),
+                               ('Editorial', 95), ('Año', 45), ('ISBN', 105)):
+                tree.column(col, width=ancho)
+            self.trees_rep[tipo] = tree
+        self.tree_rep = self.trees_rep[self.tipos[0]]
+        buttons = ttk.Frame(self.tab_rep); buttons.pack(fill='x', pady=(6, 0))
+        ttk.Button(buttons, text='Ver e imprimir listado', command=self.ver_reporte).pack(side='left')
         ttk.Button(buttons, text='Exportar a Excel (CSV)', command=self.exportar).pack(side='left', padx=6)
         self.total = tk.StringVar()
         ttk.Label(buttons, textvariable=self.total).pack(side='right')
@@ -185,9 +204,23 @@ class BibliografiaModule(ttk.Frame):
         caja.pack(fill='both', expand=True)
         caja.insert('1.0', texto)
         caja.config(state='disabled')
-        ttk.Button(barra, text='Guardar como texto…', command=lambda: self._guardar_txt(texto, win)).pack(side='left')
+        ttk.Button(barra, text='Imprimir', command=lambda: self.imprimir(texto, win)).pack(side='left')
+        ttk.Button(barra, text='Guardar como texto…', command=lambda: self._guardar_txt(texto, win)).pack(side='left', padx=6)
         ttk.Button(barra, text='Cerrar', command=win.destroy).pack(side='left', padx=6)
         win.bind('<F1>', lambda e: self.app.help())
+
+    def imprimir(self, texto, parent):
+        """Envía el listado a la impresora predeterminada de Windows (PB-13)."""
+        try:
+            ruta = os.path.join(tempfile.gettempdir(), 'listado_bibliografia.txt')
+            with open(ruta, 'w', encoding='utf-8-sig') as archivo:
+                archivo.write(texto)
+            os.startfile(ruta, 'print')
+        except (OSError, AttributeError) as exc:
+            messagebox.showerror('No se pudo imprimir', f'{exc}\n\nPodés guardar el listado como texto e imprimirlo.',
+                                 parent=parent)
+            return
+        self.app.status.set('Listado enviado a la impresora predeterminada.')
 
     def _guardar_txt(self, texto, parent):
         ruta = filedialog.asksaveasfilename(parent=parent, title='Guardar reporte', defaultextension='.txt',
@@ -249,8 +282,11 @@ class BibliografiaModule(ttk.Frame):
         self.f_materia['values'] = [TODAS] + [f'{m[1]} · {m[2]}' for m in materias]
         self.f_materia.current(self.f_materia_ids.index(materia_actual) if materia_actual in self.f_materia_ids else 0)
         filas = self.filas_reporte()
-        self.tree_rep.delete(*self.tree_rep.get_children())
-        for f in filas:
-            self.tree_rep.insert('', 'end', iid=str(f[0]), values=(f[1], f'{f[2]} · {f[3]}', f[4], f[5], f[7], f[8],
-                                                                   f[9], f[10] or '', f[11]))
+        for tipo, tree in self.trees_rep.items():
+            tree.delete(*tree.get_children())
+            del_tipo = [f for f in filas if f[5] == tipo]
+            for f in del_tipo:
+                tree.insert('', 'end', iid=str(f[0]), values=(f[1], f'{f[2]} · {f[3]}', f[4], f[7], f[8], f[9],
+                                                              f[10] or '', f[11]))
+            self.titulos_rep[tipo].set(f'Bibliografía {tipo.lower()} ({len(del_tipo)})')
         self.total.set(f'{len(filas)} referencias')
