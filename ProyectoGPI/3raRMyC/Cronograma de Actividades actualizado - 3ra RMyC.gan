@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?><project name="DESARROLLAR SOFTWARE DE GESTIÓN DE BIBLIOGRAFÍA UNIVERSITARIA" company="Universidad" webLink="" view-date="2026-08-30" view-index="0" gantt-divider-location="400" resource-divider-location="300" version="3.3.3322" locale="es_ES">
+    <description><![CDATA[Cronograma oficial basado en lineamientos de cátedra para el desarrollo del Sistema de Gestión de Bibliografía Universitaria.]]></description>
+    <view zooming-state="default:2" id="gantt-chart">
+        <field id="tpd15" name="Notas" width="20" order="0"/>
+        <field id="tpd3" name="Nombre" width="223" order="0"/>
+        <field id="tpd7" name="Progreso" width="55" order="1"/>
+        <field id="tpd13" name="Recursos" width="106" order="2"/>
+        <option id="filter.completedTasks" value="false"/>
+        <option id="filter.dueTodayTasks" value="false"/>
+        <option id="filter.overdueTasks" value="false"/>
+        <option id="filter.inProgressTodayTasks" value="false"/>
+    </view>
+    <view id="resource-table">
+        <field id="0" name="Nombre" width="296" order="0"/>
+    </view>
+    <!-- -->
+    <calendars>
+        <day-types>
+            <day-type id="0"/>
+            <day-type id="1"/>
+            <default-week id="1" name="default" sun="0" mon="0" tue="0" wed="0" thu="0" fri="0" sat="0"/>
+            <only-show-weekends value="false"/>
+            <overriden-day-types/>
+            <days/>
+        </day-types>
+    </calendars>
+    <tasks empty-milestones="true">
+        <taskproperties>
+            <taskproperty id="tpd0" name="type" type="default" valuetype="icon"/>
+            <taskproperty id="tpd1" name="priority" type="default" valuetype="icon"/>
+            <taskproperty id="tpd2" name="info" type="default" valuetype="icon"/>
+            <taskproperty id="tpd3" name="name" type="default" valuetype="text"/>
+            <taskproperty id="tpd4" name="begindate" type="default" valuetype="date"/>
+            <taskproperty id="tpd5" name="enddate" type="default" valuetype="date"/>
+            <taskproperty id="tpd6" name="duration" type="default" valuetype="int"/>
+            <taskproperty id="tpd7" name="completion" type="default" valuetype="int"/>
+            <taskproperty id="tpd8" name="coordinator" type="default" valuetype="text"/>
+            <taskproperty id="tpd9" name="predecessorsr" type="default" valuetype="text"/>
+        </taskproperties>
+        <task id="1" uid="d23eb6fcdb2f4ccc9f314fbdc151a8f6" name="1. INICIACIÓN" color="#8cb6ce" meeting="false" start="2026-09-01" duration="4" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+            <task id="11" uid="e9c5cbbcdaf846199d676da112991e1d" name="1.1. Elaborar Acta de Constitución del Proyecto" color="#8cb6ce" meeting="false" start="2026-09-01" duration="4" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="12" uid="771e6d0a6e5b44f99be402cf5ea9243f" name="1.2. Aprobar Acta de Constitución del Proyecto" color="#8cb6ce" meeting="true" start="2026-09-05" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+        </task>
+        <task id="2" uid="1f0fc65081b5445e851a6af865b3f71b" name="2. PLANIFICACIÓN" color="#8cb6ce" meeting="false" start="2026-09-08" duration="14" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+            <task id="21" uid="78d6c6d3cc5f4281b82e15d260c1e37a" name="2.1. Elaborar lista Actividades de Planificación" color="#8cb6ce" meeting="false" start="2026-09-08" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="22" uid="cd7ef89ea9264f28890290178ebc1728" name="2.2. Elaborar Lista Actividades de la Fase de Ejecución" color="#8cb6ce" meeting="false" start="2026-09-10" duration="6" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="221" uid="2ba9a72fa04642f5809b5542fb9f6d59" name="2.2.1. Elaborar Lista Actividades Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-09-10" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="222" uid="6032f936bcc04149ba9fb7c65edb32a4" name="2.2.2. Elaborar Lista Actividades Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-09-11" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="223" uid="24c185138e11438287b0fca9eb97ba68" name="2.2.3. Elaborar Lista Actividades Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-09-14" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="224" uid="9e06c8a15f3c4594947017a0d3e1ba2b" name="2.2.4. Elaborar Lista Actividades Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-09-15" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="23" uid="1285ab227e7247cd89c1ce3ec372542d" name="2.3. Elaborar Lista Actividades de Monitoreo y Control" color="#8cb6ce" meeting="false" start="2026-09-16" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="24" uid="1b5e9fd341bc4ff48ffafcdc0071ade9" name="2.4. Elaborar Lista de Actividades de Cierre" color="#8cb6ce" meeting="false" start="2026-09-18" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="25" uid="c313f89d24784e04a71e552d6828d336" name="2.5. Aprobar Cronograma de Actividades Desarrollar Software" color="#8cb6ce" meeting="true" start="2026-09-22" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+        </task>
+        <task id="3" uid="8c7131fda0db48c6b7d303edc05ac7f8" name="3. EJECUCIÓN" color="#8cb6ce" meeting="false" start="2026-09-23" duration="49" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+            <task id="31" uid="1d4ee9c5a2ba45fa951ef9a65c7dd1f4" name="3.1. Módulo FACULTAD (Módulo Modelo Base)" color="#8cb6ce" meeting="false" start="2026-09-23" duration="12" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="311" uid="f7176a99ad5640ffb13f0a5d1cacbf14" name="3.1.1. Análisis Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-09-23" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="312" uid="027630ecd9b947fa958b802af4ed6a7f" name="3.1.2. Diseño Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-09-25" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="313" uid="739fee581198481c815679989329043f" name="3.1.3. Codificación Aplicaciones Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-09-29" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="314" uid="e315e6e7405543c38da82446dd03e8cb" name="3.1.4. Prueba Aplicaciones Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-10-01" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="315" uid="7482a34fde7e454ab23090257097b603" name="3.1.5. Elaborar Documentación Módulo FACULTAD" color="#8cb6ce" meeting="false" start="2026-10-02" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="316" uid="6b01cb81c47f4f0382b0b9f23612918a" name="3.1.6. Validar el Alcance Aplicaciones Módulo FACULTAD" color="#8cb6ce" meeting="true" start="2026-10-05" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="32" uid="6bb6f4e21bb54369a38b06ca521c7146" name="3.2. Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-06" duration="10" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="321" uid="62551b47f2a045438a05e558147e487a" name="3.2.1. Análisis Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-06" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="322" uid="693a15cf62d0446089d50e1dfe8c0c83" name="3.2.2. Diseño Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-08" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="323" uid="9fb3182824304dd48ce90242b1a3adba" name="3.2.3. Codificación Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-12" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="324" uid="5eb84e8ad5e34946a6779781e84f5fbb" name="3.2.4. Prueba Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-14" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="325" uid="623cc3bb5ede4d0cb49ba024ecc13e52" name="3.2.5. Elaborar Documentación Módulo MATERIA" color="#8cb6ce" meeting="false" start="2026-10-15" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="326" uid="61886c46e88340a0a51cbd584551e3e4" name="3.2.6. Validar el Alcance Aplicaciones Módulo MATERIA" color="#8cb6ce" meeting="true" start="2026-10-16" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="33" uid="c4cdf0d8120946ecaf17965b1d3a7397" name="3.3. Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-19" duration="10" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="331" uid="fe83334f3bfe45df93e0f59b9e95f504" name="3.3.1. Análisis Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-19" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="332" uid="dbcb3f07db7649c3aa1c0edfebf9684e" name="3.3.2. Diseño Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-21" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="333" uid="e81c3fd629c44fc185f3edc612419692" name="3.3.3. Codificación Aplicaciones Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-23" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="334" uid="17b0fd9f40fb4dd29d0b45781680972e" name="3.3.4. Prueba Aplicaciones Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-27" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="335" uid="a2880d9a83e54b22a1368ec3a196f6be" name="3.3.5. Elaborar Documentación Módulo LIBRO" color="#8cb6ce" meeting="false" start="2026-10-28" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="336" uid="a692cee726a0424095adccd7e31ce382" name="3.3.6. Validar el Alcance Aplicaciones Módulo LIBRO" color="#8cb6ce" meeting="true" start="2026-10-29" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="34" uid="481c12241d3b4f17919d2f9262d9db0e" name="3.4. Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-10-30" duration="12" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="341" uid="0e7e4f2b476449d59579c37062a9bea4" name="3.4.1. Análisis Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-10-30" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="342" uid="a46c2662eb384fd4ab0b0708c58d8eb7" name="3.4.2. Diseño Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-03" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="343" uid="0afbc8b4ed8a4ed6af5bdbc6df5665d8" name="3.4.3. Codificación Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-05" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="344" uid="48a4fd00b3ab4ccf802504db03e30797" name="3.4.4. Prueba Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-09" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="345" uid="ada5f84c1e3e45399252b6b359bd3f8c" name="3.4.5. Elaborar Documentación Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="false" start="2026-11-10" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="346" uid="9e2365e8c9064bf0ad5b6f2ed85f1dbd" name="3.4.6. Validar el Alcance Aplicaciones Módulo BIBLIOGRAFÍA" color="#8cb6ce" meeting="true" start="2026-11-11" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+        </task>
+        <task id="4" uid="fbf34858c39f4c32a295d60959f2da35" name="4. MONITOREO Y CONTROL" color="#8cb6ce" meeting="false" start="2026-10-12" duration="31" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+            <task id="41" uid="42ee8a6a8d7b430db94dd6cb39b345da" name="4.1. 1ra Reunión de Monitoreo y Control" color="#8cb6ce" meeting="false" start="2026-10-12" duration="3" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="411" uid="afcd081a330f4e9f8690951f1a14a836" name="4.1.1. Presentar Informes 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-10-12" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="412" uid="5d8816303ae4437d99d04aa052ed24bc" name="4.1.2. Presentar Cronograma actualizado 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-10-13" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="413" uid="cd1ae28586514f509f830d05677ed642" name="4.1.3. Presentar Módulos comprometidos 1ra Reunión" color="#8cb6ce" meeting="false" start="2026-10-14" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="42" uid="0b4877e0b7da4f6d8d546376c7ffc7fc" name="4.2. 2da Reunión de Monitoreo y Control" color="#8cb6ce" meeting="false" start="2026-10-26" duration="3" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="421" uid="58cfc58edb104926a9b3d928eec9536e" name="4.2.1. Presentar Informes 2da Reunión" color="#8cb6ce" meeting="false" start="2026-10-26" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="422" uid="df98caa046334e3ea1b28f1780c3783b" name="4.2.2. Presentar Cronograma actualizado 2da Reunión" color="#8cb6ce" meeting="false" start="2026-10-27" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="423" uid="1177f97fb2404aa78f4dc766af9530ef" name="4.2.3. Presentar Módulos comprometidos 2da Reunión" color="#8cb6ce" meeting="false" start="2026-10-28" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+            <task id="43" uid="13c0a2a0663148f58541cbb82a207100" name="4.3. 3ra Reunión de Monitoreo y Control" color="#8cb6ce" meeting="false" start="2026-11-09" duration="3" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+                <task id="431" uid="89d9aef48ef742d79bcb7d36ce7a83cc" name="4.3.1. Presentar Informes 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-09" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="432" uid="aea34f0d074e43a2a50249d10b2fe491" name="4.3.2. Presentar Cronograma actualizado 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-10" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+                <task id="433" uid="77dffc4509c84784855d6fd07ee130b8" name="4.3.3. Presentar Módulos comprometidos 3ra Reunión" color="#8cb6ce" meeting="false" start="2026-11-11" duration="1" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            </task>
+        </task>
+        <task id="5" uid="29e96dfaaf0a4a37b9a3e33ee59e10ad" name="5. CIERRE" color="#8cb6ce" meeting="false" start="2026-11-12" duration="6" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true">
+            <task id="51" uid="d45c8bbbccab4406ab27012c36b8dda2" name="5.1. Presentar Carpeta Completa Actas, Cronogramas e Informes" color="#8cb6ce" meeting="false" start="2026-11-12" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="52" uid="1fb0c0b1ef49451980dd711c65235de4" name="5.2. Presentar Informe de Cierre" color="#8cb6ce" meeting="false" start="2026-11-16" duration="2" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+            <task id="53" uid="1bb7e24421274148aea6fa81c59059c9" name="5.3. Presentar Software completo en funcionamiento" color="#8cb6ce" meeting="true" start="2026-11-18" duration="0" complete="0" thirdDate="2026-09-01" thirdDate-constraint="0" expand="true"/>
+        </task>
+    </tasks>
+    <resources>
+        <resource id="0" name="Mauricio Bazzano" function="Default:1" contacts="" phone=""/>
+        <resource id="1" name="Luis Rolón" function="Default:0" contacts="" phone=""/>
+        <resource id="2" name="Rodrigo Garcete" function="Default:0" contacts="" phone=""/>
+        <resource id="3" name="Osvaldo Alvarenga" function="Default:0" contacts="" phone=""/>
+        <resource id="4" name="Dante Riquelme" function="Default:0" contacts="" phone=""/>
+    </resources>
+    <allocations>
+        <allocation task-id="11" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="21" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="223" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="24" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="331" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="411" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="421" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="431" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="51" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="53" resource-id="0" function="Default:1" responsible="true" load="100.0"/>
+        <allocation task-id="11" resource-id="1" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="221" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="222" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="223" resource-id="1" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="224" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="311" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="312" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="321" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="322" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="332" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="341" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="342" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="52" resource-id="1" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="11" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="222" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="224" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="23" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="313" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="323" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="333" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="343" resource-id="2" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="412" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="422" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="432" resource-id="2" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="21" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="23" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="314" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="324" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="334" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="344" resource-id="3" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="413" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="423" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="433" resource-id="3" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="221" resource-id="4" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="24" resource-id="4" function="Default:0" responsible="false" load="100.0"/>
+        <allocation task-id="315" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="325" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="335" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
+        <allocation task-id="345" resource-id="4" function="Default:0" responsible="true" load="100.0"/>
+    </allocations>
+    <vacations/>
+    <previous/>
+    <roles roleset-name="Default"/>
+</project>

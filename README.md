@@ -5,6 +5,15 @@ Aplicación de escritorio en **Python + Tkinter** con base de datos **PostgreSQL
 según el Acta de Constitución del Proyecto (sección VII). PostgreSQL viene **integrado**
 en la app: el usuario final no instala nada.
 
+## Entrega final
+
+| Qué | Dónde |
+|---|---|
+| Software ejecutable (Python y PostgreSQL integrados) | [`Entrega/GestionBibliografia.zip`](Entrega/GestionBibliografia.zip): descomprimir en una ruta corta (por ejemplo el Escritorio) y abrir `GestionBibliografia.exe` |
+| Dossier del proyecto (estructura de los lineamientos) | Carpeta [`ProyectoGPI/`](ProyectoGPI) y comprimido [`Entrega/ProyectoGPI.zip`](Entrega/ProyectoGPI.zip) |
+| Manual de usuario | [`MANUAL.txt`](MANUAL.txt) (también con F1 desde cada pantalla) |
+| Código fuente | Este repositorio (rama `main`) |
+
 ## Para usar la app
 
 1. Descargá `GestionBibliografia.zip` desde **Releases** en GitHub.
