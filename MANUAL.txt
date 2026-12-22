@@ -6,79 +6,145 @@ carpeta completa y hacer doble clic en GestionBibliografia.exe.
 No hay que instalar nada: Python y PostgreSQL vienen integrados.
 La primera vez tarda unos segundos porque crea la base de datos; después
 abre enseguida. No mover el .exe fuera de su carpeta (usa _internal).
+Orden recomendado para cargar datos: Facultad y carreras → Materias →
+Autores y Editoriales → Materiales → Bibliografía.
 
-MENÚ PRINCIPAL
+2. MENÚ PRINCIPAL
 Al abrir el programa se muestra el Menú principal. Arriba, de izquierda a
 derecha, están los botones de los cuatro módulos: 1. Facultad, 2. Materia,
-3. Material y 4. Bibliografía. Facultad y Materia están disponibles. Los
-demás muestran el aviso "En desarrollo" hasta que se integre su módulo.
-Debajo, ocupando el resto de la pantalla, pasan las fotos del equipo del
-proyecto: cambian solas cada 4 segundos. Para pasarlas a mano, hacer clic
-en la foto o usar las flechas izquierda y derecha del teclado.
-Para volver al menú desde un módulo, pulsar "← Menú principal", la tecla
-Esc o Menú principal > Inicio.
+3. Material y 4. Bibliografía. Cada botón abre su módulo.
+Debajo pasan las fotos del equipo del proyecto: cambian solas cada 4
+segundos. Para pasarlas a mano, hacer clic en la foto o usar las flechas
+izquierda y derecha del teclado.
+También se puede ir a cualquier pantalla desde la barra de menú
+"Menú principal". Para volver al menú desde un módulo, pulsar
+"← Menú principal", la tecla Esc o Menú principal > Inicio.
 
-2. REGISTRAR FACULTAD
-En Facultades, pulsar Nuevo / limpiar. Escribir código y nombre y Guardar.
-Ejemplo: FAC01 — Ciencias y Tecnología. Los campos son obligatorios.
-Los códigos son únicos incluso si la facultad está inactiva; no se distinguen
-mayúsculas de minúsculas. El código admite hasta 20 caracteres; nombre 120.
+3. FACULTADES
+En Facultad > Facultades, pulsar Nuevo / limpiar. Escribir código y nombre
+y Guardar. Ejemplo: FAC01 — Ciencias y Tecnología. Los campos son
+obligatorios. Los códigos son únicos incluso si la facultad está inactiva;
+no se distinguen mayúsculas de minúsculas. Código: hasta 20 caracteres;
+nombre: hasta 120.
+Consultar y modificar: buscar por nombre o código, seleccionar una fila
+para cargar sus datos, cambiarlos y pulsar Guardar.
+Baja lógica: seleccionar una fila y Desactivar, luego confirmar. No se
+borra el registro ni sus relaciones. Marcar Mostrar inactivas para
+consultarla o Reactivarla.
 
-3. CONSULTAR Y MODIFICAR
-Buscar por nombre o código. Seleccionar una fila para cargar sus datos.
-Cambiar código o nombre y pulsar Guardar. Nuevo / limpiar inicia otra alta.
+4. ASOCIACIONES
+En Facultad > Facultad y carreras se registran las carreras (código y
+nombre) y se asocian a una facultad. Seleccionar la carrera, elegir una
+facultad activa y Asociar / cambiar. Una carrera tiene como máximo una
+facultad. Quitar vínculo elimina solo la asociación. Si se desactiva una
+facultad, sus vínculos se conservan y se indica su estado.
 
-4. BAJA LÓGICA Y REACTIVACIÓN
-Seleccionar una fila y Desactivar, luego confirmar. No se borra el registro
-ni sus relaciones. Marcar Mostrar inactivas para consultarlo o reactivarlo.
-
-5. ASOCIAR CARRERA
-En Facultad y carreras, registrar una carrera con código y nombre si aún
-no existe. Este registro mínimo permite probar el primer módulo; la gestión
-completa de carreras y materias corresponde al incremento 2.
-Seleccionar la carrera, elegir una facultad activa y Asociar / cambiar.
-Una carrera tiene como máximo una facultad. Quitar vínculo elimina solo
-la asociación. Se puede reasignar una carrera a otra facultad activa.
-Si se desactiva una facultad, sus vínculos se conservan y se indica su estado.
-
-6. AYUDA Y GUARDADO
-F1 abre este manual desde cualquier pantalla. También se accede desde el
-menú principal. Los cambios se guardan automáticamente en la base
-PostgreSQL integrada, en la carpeta del usuario:
-%LOCALAPPDATA%\GestionBibliografia\pgdata (cada PC tiene sus datos).
-La app inicia la base al abrirse y la detiene al cerrarse. Mientras está
-abierta, la barra inferior muestra el puerto: pgAdmin puede conectarse a
-127.0.0.1 con ese puerto y el usuario postgres para respaldos.
-Opcional: para usar un PostgreSQL ya instalado, crear config.ini junto al
-.exe con "modo = servidor" y los datos de conexión (ver config.example.ini).
-La aplicación se entrega vacía: los ejemplos se cargan manualmente.
-
-MATERIAS
+5. MATERIAS
 En el módulo Materia se registran las materias de cada carrera. Completar
 código, semestre (de 1 a 12), nombre de la materia y elegir la carrera, y
 pulsar Guardar materia. Para modificar, seleccionar una fila, cambiar los
 datos y Guardar materia. Desactivar da de baja lógica la materia (queda
-en la tabla como Inactiva) y Reactivar la vuelve a activar. Para eliminar, seleccionar una fila, pulsar
-Eliminar y confirmar: la materia se borra definitivamente (no se puede
-deshacer). Nuevo / limpiar inicia otra alta. El código no se
-repite dentro de una misma carrera, pero dos carreras pueden usar el mismo.
-Las carreras se registran en Facultad > Facultad y carreras.
+en la tabla como Inactiva) y Reactivar la vuelve a activar.
+Eliminar borra la materia definitivamente, después de confirmar (no se
+puede deshacer). Una materia que tiene bibliografía no se puede eliminar:
+primero hay que quitar su bibliografía o desactivarla.
+El código no se repite dentro de una misma carrera, pero dos carreras
+pueden usar el mismo.
 
-7. ALCANCE E INTEGRACIÓN
-Aplicación de escritorio, no sitio web. Incluye Facultad (con la asociación
-Facultad–Carrera) y Materia. Material y Bibliografía están en desarrollo.
-El equipo debe reutilizar las tablas y acordar cambios de esquema antes de
-integrar. Repository separa las operaciones de datos de la interfaz.
-Tablas (PostgreSQL): facultades(id,codigo,nombre,activo),
-carreras(id,codigo,nombre,facultad_id),
-materias(id,codigo,nombre,semestre,carrera_id). Códigos únicos sin distinguir
-mayúsculas (índice sobre upper(codigo)); facultad_id es clave foránea.
-El primer incremento deja facultad_id nulo al quitar una asociación,
-según PB-03; el módulo 2 deberá exigir facultad al completar sus carreras.
+6. MATERIALES
+En Material > Materiales se registra el material bibliográfico.
+Completar código, título y tipo (Libro, Revista, Artículo, Tesis, Recurso
+web u Otro). Son opcionales el ISBN, el año, el autor y la editorial.
+ISBN: 10 o 13 dígitos, con o sin guiones. El programa verifica el dígito
+de control. Ejemplo válido: 978-84-376-0494-7. Dos materiales no pueden
+tener el mismo ISBN ni el mismo código.
+Año: entre 1450 y 2100.
+Buscar: escribir parte del título, código, ISBN o nombre del autor.
+Modificar: seleccionar una fila, cambiar los datos y Guardar.
+Desactivar / Reactivar: baja lógica; el material inactivo no se ofrece
+para nuevas bibliografías. Desmarcar Mostrar inactivos para ocultarlos.
+Eliminar: borra el material después de confirmar. No se puede eliminar un
+material que forma parte de la bibliografía de una materia.
 
-8. DEMOSTRACIÓN PARA PRESENTAR
-Crear FAC01. Mostrarla y buscarla. Cambiar su nombre. Intentar repetir el
-código y mostrar el aviso. Registrar CAR01 — Ingeniería Informática y
-asociarla a FAC01. Desactivar FAC01 y mostrar que la carrera conserva el
-vínculo. Reactivar y quitar el vínculo. Abrir F1. Cerrar y volver a abrir:
-los registros deben continuar guardados.
+7. AUTORES
+En Material > Autores se registran los autores (nombre obligatorio,
+apellido opcional). Guardar, modificar, Desactivar, Reactivar y Eliminar
+funcionan igual que en Materiales. Un autor con material registrado no se
+puede eliminar: se puede desactivar.
+
+8. EDITORIALES
+En Material > Editoriales se registran las editoriales. El nombre no se
+repite (sin distinguir mayúsculas). Una editorial con material registrado
+no se puede eliminar: se puede desactivar.
+
+9. BIBLIOGRAFÍA POR MATERIA
+En Bibliografía > Bibliografía por materia se arma la bibliografía de
+cada materia.
+1) Elegir la materia en la lista de arriba: la tabla muestra su
+   bibliografía. Sin materia elegida se ve la bibliografía de todas.
+2) Elegir el material y el tipo: Básica o Complementaria.
+3) Pulsar Guardar.
+Para cambiar el tipo o el material, seleccionar una fila, cambiar los
+datos y Guardar. Quitar de la bibliografía saca el material de la
+materia (el material no se borra). Un mismo material no se repite en la
+misma materia, pero puede estar en varias materias.
+Solo se listan materias y materiales activos.
+
+10. CONSULTA Y REPORTE
+En Bibliografía > Consulta y reporte se consulta la bibliografía
+registrada. Filtrar por carrera, por materia o escribiendo parte del
+título, de la materia o del autor. Abajo se ve la cantidad de
+referencias.
+Ver reporte: muestra el reporte agrupado por carrera y materia, con la
+fecha y el filtro usado. Se puede guardar como archivo de texto.
+Exportar a Excel (CSV): guarda la consulta en un archivo .csv que se abre
+con Excel.
+
+11. AYUDA Y GUARDADO
+F1 abre este manual desde cualquier pantalla, en la sección de esa
+pantalla (resaltada en amarillo). Esc cierra la ayuda. También se accede
+desde la barra de menú "Manual de usuario (F1)".
+Los cambios se guardan automáticamente en la base PostgreSQL integrada,
+en la carpeta del usuario: %LOCALAPPDATA%\GestionBibliografia\pgdata
+(cada PC tiene sus datos). La app inicia la base al abrirse y la detiene
+al cerrarse. Mientras está abierta, la barra inferior muestra el puerto:
+pgAdmin puede conectarse a 127.0.0.1 con ese puerto y el usuario postgres
+para respaldos.
+Opcional: para usar un PostgreSQL ya instalado, crear config.ini junto al
+.exe con "modo = servidor" y los datos de conexión (ver config.example.ini).
+La aplicación se entrega vacía: los ejemplos se cargan manualmente.
+
+12. ALCANCE E INTEGRACIÓN
+Aplicación de escritorio, no sitio web. Incluye los cuatro módulos:
+Facultad (con la asociación Facultad–Carrera), Materia, Material (con
+autores y editoriales) y Bibliografía (asociación Material–Materia,
+consulta y reporte). Repository separa las operaciones de datos de la
+interfaz.
+Tablas (PostgreSQL):
+facultades(id,codigo,nombre,activo)
+carreras(id,codigo,nombre,facultad_id)
+materias(id,codigo,nombre,semestre,carrera_id,activo)
+autores(id,nombre,apellido,activo)
+editoriales(id,nombre,activo)
+materiales(id,codigo,titulo,tipo,isbn,anio,autor_id,editorial_id,activo)
+bibliografia(id,materia_id,material_id,tipo)
+Los códigos son únicos sin distinguir mayúsculas (índices sobre
+upper(codigo)). Las claves foráneas impiden borrar registros en uso.
+
+13. DEMOSTRACIÓN PARA PRESENTAR (5 minutos)
+1) Menú principal: mostrar los cuatro módulos y volver con Esc.
+2) Facultad: crear FAC01 — Ciencias y Tecnología. En Facultad y carreras
+   registrar CAR01 — Ingeniería Informática y asociarla a FAC01.
+3) Materia: crear GPI — Gestión de Proyectos Informáticos, semestre 8,
+   carrera CAR01. Modificar su nombre.
+4) Material: en Autores crear Gabriel García Márquez; en Editoriales,
+   Cátedra. En Materiales crear LIB01 — Cien años de soledad, Libro,
+   ISBN 978-84-376-0494-7, año 1967, con ese autor y editorial.
+   Mostrar el aviso de ISBN inválido (por ejemplo 978-84-376-0494-0).
+5) Bibliografía: elegir la materia GPI, agregar LIB01 como Básica.
+   Cambiarla a Complementaria. En Consulta y reporte filtrar por la
+   carrera, abrir Ver reporte y Exportar a Excel (CSV).
+6) Eliminar: intentar eliminar LIB01 (aviso: está en la bibliografía),
+   Quitar de la bibliografía y luego Eliminar el material.
+7) Pulsar F1 en cualquier pantalla. Cerrar y volver a abrir: los
+   registros siguen guardados.

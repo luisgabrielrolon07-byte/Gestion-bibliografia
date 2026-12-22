@@ -75,6 +75,17 @@ build.bat
    bibliotecas, las fotos y PostgreSQL.
 3. Se crea `dist\GestionBibliografia.zip` para publicar como **Release** en GitHub.
 
+**Sin instalar PostgreSQL:** descargá el paquete portátil oficial
+(`postgresql-17.x-windows-x64-binaries.zip` desde
+https://www.enterprisedb.com/download-postgresql-binaries), descomprimilo y ejecutá
+`python preparar_pgsql.py C:\ruta\pgsql` antes de PyInstaller (o definí `PG_HOME` con esa ruta
+y ejecutá `build.bat`).
+
+> Si tenés Anaconda/Miniconda en el PATH, quitalo al generar la build: PyInstaller puede tomar
+> su `tcl86t.dll` y el `.exe` no abre (error *version conflict for package "Tcl"*).
+> Descomprimí el `.zip` en una ruta corta (por ejemplo el Escritorio): con rutas muy largas
+> Windows no puede cargar las bibliotecas.
+
 `dist/`, `build/` y `pgsql/` no se versionan.
 
 ## Estructura
@@ -82,9 +93,11 @@ build.bat
 | Archivo | Contenido |
 |---|---|
 | `app.py` | Interfaz (`App`), capa de datos (`Repository`) y arranque |
+| `material.py` | Módulo Material: materiales (con ISBN), autores y editoriales |
+| `bibliografia.py` | Módulo Bibliografía: asociación Material–Materia, consulta y reporte (texto y CSV) |
 | `pg_embebido.py` | PostgreSQL integrado: crea, inicia y detiene el servidor local |
 | `preparar_pgsql.py` | Copia los programas de PostgreSQL para la build |
-| `test_datos.py`, `test_menu.py`, `test_embebido.py` | Pruebas unitarias |
+| `test_datos.py`, `test_menu.py`, `test_embebido.py`, `test_material_bibliografia.py` | Pruebas unitarias |
 | `MANUAL.txt` | Manual de usuario (se abre con F1) |
 | `imagenes/` | Fotos del equipo para el Menú Principal |
 | `bibliografia.spec`, `build.bat` | Empaquetado con PyInstaller |

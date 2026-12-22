@@ -11,6 +11,10 @@ class RepoFalso:
     def facultades(self, query='', inactive=False): return []
     def carreras(self): return []
     def materias(self, carrera=None): return []
+    def autores(self, query='', inactive=True): return []
+    def editoriales(self, query='', inactive=True): return []
+    def materiales(self, query='', inactive=True): return []
+    def bibliografia(self, carrera=None, materia=None, query=''): return []
     def close(self): pass
 
 
@@ -67,19 +71,77 @@ class MenuTest(unittest.TestCase):
         repo.eliminar_materia.assert_called_once_with(7)
         self.assertIsNone(self.app.materia_selected)
 
-    def test_modulos_listos_y_pendientes(self):
+    def test_los_cuatro_modulos_estan_listos(self):
         listos = [m[1] for m in app.MODULOS if m[3]]
-        self.assertEqual(listos, ['Facultad', 'Materia'])
-        with mock.patch.object(app.messagebox, 'showinfo') as aviso:
-            for nombre in ('Material', 'Bibliografía'):
-                self.app.en_desarrollo(nombre)
-        self.assertEqual(aviso.call_count, 2)
-        self.assertEqual(aviso.call_args.args[0], 'En desarrollo')
+        self.assertEqual(listos, ['Facultad', 'Materia', 'Material', 'Bibliografía'])
+
+    def test_material_abre_sus_pestanas_y_vuelve(self):
+        for tab in (0, 1, 2):
+            self.app.show_material(tab)
+            self.assertEqual(self.app.screen, 'material')
+            modulo = self.app.module_material
+            self.assertEqual(modulo.tabs.index(modulo.tabs.select()), tab)
+        self.app.show_home()
         self.assertEqual(self.app.screen, 'home')
+
+    def test_bibliografia_abre_sus_pestanas_y_vuelve(self):
+        for tab in (0, 1):
+            self.app.show_bibliografia(tab)
+            self.assertEqual(self.app.screen, 'bibliografia')
+            self.assertEqual(self.app.subtitle.get(), 'Bibliografía')
+            modulo = self.app.module_biblio
+            self.assertEqual(modulo.tabs.index(modulo.tabs.select()), tab)
+        self.app.show_home()
+        self.assertEqual(self.app.screen, 'home')
+
+    def test_f1_abre_la_seccion_de_cada_pantalla(self):
+        manual = (app.RES_DIR / 'MANUAL.txt').read_text(encoding='utf-8')
+        casos = [(self.app.show_home, 'MENÚ PRINCIPAL'), (lambda: self.app.show_facultad(0), 'FACULTADES'),
+                 (lambda: self.app.show_facultad(1), 'ASOCIACIONES'), (self.app.show_materia, 'MATERIAS'),
+                 (lambda: self.app.show_material(0), 'MATERIALES'), (lambda: self.app.show_material(1), 'AUTORES'),
+                 (lambda: self.app.show_material(2), 'EDITORIALES'),
+                 (lambda: self.app.show_bibliografia(0), 'BIBLIOGRAFÍA POR MATERIA'),
+                 (lambda: self.app.show_bibliografia(1), 'CONSULTA Y REPORTE')]
+        for mostrar, seccion in casos:
+            mostrar()
+            self.app.help()
+            self.assertEqual(self.app.section_help, seccion)
+            self.assertRegex(manual, rf'(?m)^\d+\. {seccion}$')  # el manual tiene esa sección
+
+    def test_eliminar_material_pide_seleccion_y_confirmacion(self):
+        repo = self.app.repo
+        repo.eliminar_material = mock.Mock()
+        modulo = self.app.module_material
+        with mock.patch('material.messagebox.showinfo') as aviso:
+            modulo.eliminar_material()
+        aviso.assert_called_once()
+        modulo.material_id = 3
+        modulo.m_titulo.set('Cien años de soledad')
+        with mock.patch('material.messagebox.askyesno', return_value=False):
+            modulo.eliminar_material()
+        repo.eliminar_material.assert_not_called()
+        with mock.patch('material.messagebox.askyesno', return_value=True) as pregunta:
+            modulo.eliminar_material()
+        self.assertIn('Cien años de soledad', pregunta.call_args.args[1])
+        repo.eliminar_material.assert_called_once_with(3)
+        self.assertIsNone(modulo.material_id)
+
+    def test_quitar_bibliografia_pide_confirmacion(self):
+        repo = self.app.repo
+        repo.quitar_bibliografia = mock.Mock()
+        modulo = self.app.module_biblio
+        with mock.patch('bibliografia.messagebox.showinfo') as aviso:
+            modulo.quitar()
+        aviso.assert_called_once()
+        modulo.seleccion = 5
+        with mock.patch('bibliografia.messagebox.askyesno', return_value=True):
+            modulo.quitar()
+        repo.quitar_bibliografia.assert_called_once_with(5)
 
     def test_opciones_sin_la_palabra_incremento(self):
         textos = [str(m) for m in app.MODULOS]
-        for pantalla in (self.app.show_home, self.app.show_facultad, self.app.show_materia):
+        for pantalla in (self.app.show_home, self.app.show_facultad, self.app.show_materia,
+                         self.app.show_material, self.app.show_bibliografia):
             pantalla()
             textos += [self.app.subtitle.get(), self.app.title()]
 
@@ -152,6 +214,72 @@ class MenuTest(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as vacia:
             self.assertEqual(app.cargar_fotos(vacia), [])
+
+
+
+class RepoConDatos(RepoFalso):
+    """Devuelve filas con la misma forma que las consultas de Repository."""
+    def carreras(self): return [(1, 'INF', 'Informática', 'Tecnología', True)]
+    def materias(self, carrera=None): return [(10, 'GPI', 'Gestión de Proyectos', 8, 'Informática', True)]
+    def autores(self, query='', inactive=True): return [(4, 'Gabriel', 'García Márquez', True)]
+    def editoriales(self, query='', inactive=True): return [(5, 'Cátedra', True), (6, 'Vieja', False)]
+    def materiales(self, query='', inactive=True):
+        return [(20, 'LIB01', 'Cien años de soledad', 'Libro', '9788437604947', 1967,
+                 'Gabriel García Márquez', 'Cátedra', True, 4, 5)]
+    def bibliografia(self, carrera=None, materia=None, query=''):
+        return [(30, 'Informática', 'GPI', 'Gestión de Proyectos', 8, 'Básica', 'LIB01', 'Cien años de soledad',
+                 'Gabriel García Márquez', 'Cátedra', 1967, '9788437604947', 10, 20)]
+
+
+class ModulosConDatosTest(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.app = app.App(RepoConDatos())
+        except tk.TclError as exc:
+            self.skipTest(f'Sin entorno gráfico: {exc}')
+        self.app.withdraw()
+
+    def tearDown(self):
+        self.app.destroy()
+
+    def test_material_carga_tablas_y_formulario(self):
+        m = self.app.module_material
+        self.assertEqual(m.tree_mat.item('20', 'values')[3], '9788437604947')
+        self.assertEqual(len(m.tree_edi.get_children()), 2)
+        self.assertIn('Vieja (inactiva)', m.cb_editorial['values'])
+        m.tree_mat.selection_set('20'); m.seleccionar_material()
+        self.assertEqual((m.material_id, m.m_codigo.get(), m.m_anio.get()), (20, 'LIB01', '1967'))
+        self.assertEqual(m.cb_autor.get(), 'García Márquez, Gabriel')
+        self.assertEqual(m.cb_editorial.get(), 'Cátedra')
+        # guardar envía los ids elegidos en las listas
+        self.app.repo.guardar_material = mock.Mock()
+        m.guardar_material()
+        self.app.repo.guardar_material.assert_called_once_with(
+            'LIB01', 'Cien años de soledad', 'Libro', '9788437604947', '1967', 4, 5, 20)
+        self.assertIsNone(m.material_id)
+
+    def test_bibliografia_carga_y_guarda(self):
+        b = self.app.module_biblio
+        self.assertEqual(b.tree.item('30', 'values')[1], 'Básica')
+        self.assertEqual(b.tree_rep.item('30', 'values')[8], '9788437604947')
+        self.assertEqual(b.total.get(), '1 referencias')
+        b.tree.selection_set('30'); b.seleccionar()
+        self.assertEqual(b.seleccion, 30)
+        self.assertEqual(b._materia_elegida(), 10)
+        b.tipo.set('Complementaria')
+        self.app.repo.asociar_bibliografia = mock.Mock()
+        b.guardar()
+        self.app.repo.asociar_bibliografia.assert_called_once_with(10, 20, 'Complementaria', 30)
+        # sin material elegido avisa
+        b.limpiar()
+        with self.assertRaises(ValueError):
+            b.guardar()
+
+    def test_reporte_con_filtro(self):
+        b = self.app.module_biblio
+        b.f_carrera.current(1)
+        self.assertEqual(b._filtro()[0], 1)
+        self.assertIn('Informática', b._filtro()[2])
 
 
 if __name__ == '__main__':

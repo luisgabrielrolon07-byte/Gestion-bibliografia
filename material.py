@@ -1,347 +1,257 @@
+"""Módulo Material: material bibliográfico (con ISBN), autores y editoriales.
+
+La pantalla usa las operaciones de datos de Repository (app.py) y las ayudas de la
+ventana principal (app.run, app.table), igual que los módulos Facultad y Materia.
+"""
 import tkinter as tk
 from tkinter import ttk, messagebox
-import psycopg
+
+SIN_AUTOR = '(sin autor)'
+SIN_EDITORIAL = '(sin editorial)'
 
 
-ESQUEMA_MATERIAL = """
-CREATE TABLE IF NOT EXISTS autores (
-    id BIGSERIAL PRIMARY KEY,
-    nombre TEXT NOT NULL,
-    apellido TEXT NOT NULL DEFAULT '',
-    activo BOOLEAN NOT NULL DEFAULT TRUE
-);
-CREATE TABLE IF NOT EXISTS editoriales (
-    id BIGSERIAL PRIMARY KEY,
-    nombre TEXT NOT NULL UNIQUE,
-    activo BOOLEAN NOT NULL DEFAULT TRUE
-);
-CREATE TABLE IF NOT EXISTS materiales (
-    id BIGSERIAL PRIMARY KEY,
-    codigo TEXT NOT NULL UNIQUE,
-    titulo TEXT NOT NULL,
-    tipo TEXT NOT NULL DEFAULT 'Libro',
-    anio INTEGER,
-    autor_id BIGINT REFERENCES autores(id),
-    editorial_id BIGINT REFERENCES editoriales(id),
-    activo BOOLEAN NOT NULL DEFAULT TRUE
-);
-"""
+def estado(activo):
+    return 'Activo' if activo else 'Inactivo'
 
 
 class MaterialModule(ttk.Frame):
-    """Pantalla de administración de materiales, autores y editoriales."""
+    """Pestañas Materiales, Autores y Editoriales con alta, consulta, modificación,
+    baja lógica (desactivar / reactivar) y eliminación."""
 
-    def __init__(self, parent, repo):
+    def __init__(self, parent, app, tipos):
         super().__init__(parent)
-        self.repo = repo
-        self.db = repo.db
-        self.material_id = None
-        self.autor_id = None
-        self.editorial_id = None
-
-        # Ejecutar cada sentencia por separado para evitar problemas
-        # con ejecuciones de múltiples sentencias en algunas configuraciones.
-        for sentencia in ESQUEMA_MATERIAL.split(";"):
-            if sentencia.strip():
-                self.db.execute(sentencia)
-
+        self.app = app
+        self.tipos = tipos
+        self.material_id = self.autor_id = self.editorial_id = None
         self.tabs = ttk.Notebook(self)
-        self.tabs.pack(fill="both", expand=True, padx=20, pady=8)
-
-        self.tab_materiales = ttk.Frame(self.tabs, padding=14)
-        self.tab_autores = ttk.Frame(self.tabs, padding=14)
-        self.tab_editoriales = ttk.Frame(self.tabs, padding=14)
-
-        self.tabs.add(self.tab_materiales, text="Materiales")
-        self.tabs.add(self.tab_autores, text="Autores")
-        self.tabs.add(self.tab_editoriales, text="Editoriales")
-
+        self.tabs.pack(fill='both', expand=True, padx=20, pady=8)
+        self.tab_mat = ttk.Frame(self.tabs, padding=16)
+        self.tab_aut = ttk.Frame(self.tabs, padding=16)
+        self.tab_edi = ttk.Frame(self.tabs, padding=16)
+        self.tabs.add(self.tab_mat, text='Materiales')
+        self.tabs.add(self.tab_aut, text='Autores')
+        self.tabs.add(self.tab_edi, text='Editoriales')
         self._build_materiales()
         self._build_autores()
         self._build_editoriales()
-        self.actualizar_todo()
 
-    def _tree(self, parent, columns, headings):
-        tree = ttk.Treeview(parent, columns=columns, show="headings", height=12)
-        for col, heading in zip(columns, headings):
-            tree.heading(col, text=heading)
-            tree.column(col, width=125, anchor="w")
-        tree.pack(fill="both", expand=True, pady=(8, 10))
-        return tree
+    @property
+    def repo(self):
+        return self.app.repo
 
-    def _build_materiales(self):
-        form = ttk.LabelFrame(self.tab_materiales, text="Datos del material", padding=10)
-        form.pack(fill="x")
-        self.m_codigo = tk.StringVar()
-        self.m_titulo = tk.StringVar()
-        self.m_tipo = tk.StringVar(value="Libro")
-        self.m_anio = tk.StringVar()
-        self.m_autor = tk.StringVar()
-        self.m_editorial = tk.StringVar()
+    # --- Ayudas de construcción ---
+    def _buscador(self, parent, texto):
+        bar = ttk.Frame(parent); bar.pack(fill='x')
+        busqueda = tk.StringVar(); inactivos = tk.BooleanVar(value=True)
+        ttk.Label(bar, text=texto).pack(side='left')
+        ttk.Entry(bar, textvariable=busqueda, width=30).pack(side='left', padx=8)
+        busqueda.trace_add('write', lambda *a: self.refresh())
+        ttk.Checkbutton(bar, text='Mostrar inactivos', variable=inactivos, command=self.refresh).pack(side='left')
+        return busqueda, inactivos
 
-        campos = [
-            ("Código", self.m_codigo),
-            ("Título", self.m_titulo),
-            ("Tipo", self.m_tipo),
-            ("Año", self.m_anio),
-        ]
-        for i, (label, variable) in enumerate(campos):
-            ttk.Label(form, text=label).grid(row=0, column=i, sticky="w", padx=4)
-            if label == "Tipo":
-                widget = ttk.Combobox(form, textvariable=variable,
-                                      values=("Libro", "Revista", "Artículo", "Tesis", "Otro"),
-                                      state="readonly", width=16)
-            else:
-                widget = ttk.Entry(form, textvariable=variable, width=20)
-            widget.grid(row=1, column=i, sticky="ew", padx=4, pady=4)
+    def _botones(self, parent, limpiar, guardar, estado_cb, eliminar):
+        buttons = ttk.Frame(parent); buttons.pack(fill='x')
+        ttk.Button(buttons, text='Nuevo / limpiar', command=limpiar).pack(side='left')
+        ttk.Button(buttons, text='Guardar', command=lambda: self.app.run(guardar)).pack(side='left', padx=6)
+        ttk.Button(buttons, text='Desactivar', style='Peligro.TButton',
+                   command=lambda: estado_cb(False)).pack(side='left')
+        ttk.Button(buttons, text='Reactivar', command=lambda: estado_cb(True)).pack(side='left', padx=6)
+        ttk.Button(buttons, text='Eliminar', style='Peligro.TButton', command=eliminar).pack(side='left')
 
-        ttk.Label(form, text="Autor").grid(row=2, column=0, sticky="w", padx=4)
-        self.cb_autor = ttk.Combobox(form, textvariable=self.m_autor, state="readonly", width=20)
-        self.cb_autor.grid(row=3, column=0, sticky="ew", padx=4, pady=4)
-        ttk.Label(form, text="Editorial").grid(row=2, column=1, sticky="w", padx=4)
-        self.cb_editorial = ttk.Combobox(form, textvariable=self.m_editorial,
-                                         state="readonly", width=20)
-        self.cb_editorial.grid(row=3, column=1, sticky="ew", padx=4, pady=4)
-
-        botones = ttk.Frame(self.tab_materiales)
-        botones.pack(fill="x", pady=5)
-        ttk.Button(botones, text="Guardar", command=self.guardar_material).pack(side="left", padx=3)
-        ttk.Button(botones, text="Nuevo / Limpiar", command=self.limpiar_material).pack(side="left", padx=3)
-        ttk.Button(botones, text="Activar / Desactivar", command=self.cambiar_estado_material).pack(side="left", padx=3)
-        self.tree_materiales = self._tree(
-            self.tab_materiales,
-            ("id", "codigo", "titulo", "tipo", "anio", "autor", "editorial", "estado"),
-            ("ID", "Código", "Título", "Tipo", "Año", "Autor", "Editorial", "Estado")
-        )
-        self.tree_materiales.bind("<<TreeviewSelect>>", self.seleccionar_material)
-
-    def _build_autores(self):
-        form = ttk.LabelFrame(self.tab_autores, text="Datos del autor", padding=10)
-        form.pack(fill="x")
-        self.a_nombre = tk.StringVar()
-        self.a_apellido = tk.StringVar()
-        ttk.Label(form, text="Nombre").grid(row=0, column=0, sticky="w", padx=4)
-        ttk.Entry(form, textvariable=self.a_nombre, width=25).grid(row=1, column=0, padx=4, pady=4)
-        ttk.Label(form, text="Apellido").grid(row=0, column=1, sticky="w", padx=4)
-        ttk.Entry(form, textvariable=self.a_apellido, width=25).grid(row=1, column=1, padx=4, pady=4)
-        botones = ttk.Frame(self.tab_autores)
-        botones.pack(fill="x", pady=5)
-        ttk.Button(botones, text="Guardar", command=self.guardar_autor).pack(side="left", padx=3)
-        ttk.Button(botones, text="Nuevo / Limpiar", command=self.limpiar_autor).pack(side="left", padx=3)
-        ttk.Button(botones, text="Activar / Desactivar", command=self.cambiar_estado_autor).pack(side="left", padx=3)
-        self.tree_autores = self._tree(self.tab_autores, ("id", "nombre", "apellido", "estado"),
-                                       ("ID", "Nombre", "Apellido", "Estado"))
-        self.tree_autores.bind("<<TreeviewSelect>>", self.seleccionar_autor)
-
-    def _build_editoriales(self):
-        form = ttk.LabelFrame(self.tab_editoriales, text="Datos de la editorial", padding=10)
-        form.pack(fill="x")
-        self.e_nombre = tk.StringVar()
-        ttk.Label(form, text="Nombre").grid(row=0, column=0, sticky="w", padx=4)
-        ttk.Entry(form, textvariable=self.e_nombre, width=35).grid(row=1, column=0, padx=4, pady=4)
-        botones = ttk.Frame(self.tab_editoriales)
-        botones.pack(fill="x", pady=5)
-        ttk.Button(botones, text="Guardar", command=self.guardar_editorial).pack(side="left", padx=3)
-        ttk.Button(botones, text="Nuevo / Limpiar", command=self.limpiar_editorial).pack(side="left", padx=3)
-        ttk.Button(botones, text="Activar / Desactivar", command=self.cambiar_estado_editorial).pack(side="left", padx=3)
-        self.tree_editoriales = self._tree(self.tab_editoriales, ("id", "nombre", "estado"),
-                                           ("ID", "Nombre", "Estado"))
-        self.tree_editoriales.bind("<<TreeviewSelect>>", self.seleccionar_editorial)
-
-    def actualizar_todo(self):
-        self.actualizar_autores()
-        self.actualizar_editoriales()
-        self.actualizar_materiales()
-
-    def actualizar_autores(self):
-        self.tree_autores.delete(*self.tree_autores.get_children())
-        rows = self.db.execute(
-            "SELECT id, nombre, apellido, activo FROM autores ORDER BY apellido, nombre"
-        ).fetchall()
-        for row in rows:
-            self.tree_autores.insert("", "end", values=(*row[:3], "Activo" if row[3] else "Inactivo"))
-        self._cargar_combos()
-
-    def actualizar_editoriales(self):
-        self.tree_editoriales.delete(*self.tree_editoriales.get_children())
-        rows = self.db.execute(
-            "SELECT id, nombre, activo FROM editoriales ORDER BY nombre"
-        ).fetchall()
-        for row in rows:
-            self.tree_editoriales.insert("", "end", values=(row[0], row[1], "Activo" if row[2] else "Inactivo"))
-        self._cargar_combos()
-
-    def actualizar_materiales(self):
-        self.tree_materiales.delete(*self.tree_materiales.get_children())
-        rows = self.db.execute("""
-            SELECT m.id, m.codigo, m.titulo, m.tipo, m.anio,
-                   COALESCE(a.nombre || ' ' || a.apellido, ''),
-                   COALESCE(e.nombre, ''), m.activo
-            FROM materiales m
-            LEFT JOIN autores a ON a.id=m.autor_id
-            LEFT JOIN editoriales e ON e.id=m.editorial_id
-            ORDER BY m.titulo
-        """).fetchall()
-        for row in rows:
-            self.tree_materiales.insert(
-                "", "end",
-                values=(*row[:7], "Activo" if row[7] else "Inactivo")
-            )
-
-    def _cargar_combos(self):
-        if not hasattr(self, "cb_autor"):
+    def _confirmar(self, ident, pregunta, accion, despues):
+        """Pide confirmación y ejecuta la acción sobre el registro seleccionado."""
+        if ident is None:
+            messagebox.showinfo('Seleccioná un registro', 'Primero seleccioná una fila de la tabla.', parent=self.app)
             return
-        autores = self.db.execute(
-            "SELECT id, nombre || ' ' || apellido FROM autores WHERE activo=TRUE ORDER BY apellido, nombre"
-        ).fetchall()
-        editoriales = self.db.execute(
-            "SELECT id, nombre FROM editoriales WHERE activo=TRUE ORDER BY nombre"
-        ).fetchall()
-        self.autores_combo = {"": None}
-        self.editoriales_combo = {"": None}
-        for ident, nombre in autores:
-            self.autores_combo[nombre] = ident
-        for ident, nombre in editoriales:
-            self.editoriales_combo[nombre] = ident
-        self.cb_autor["values"] = list(self.autores_combo)
-        self.cb_editorial["values"] = list(self.editoriales_combo)
+        if messagebox.askyesno('Confirmación', pregunta, icon='warning', parent=self.app):
+            despues()
+            self.app.run(lambda: accion(ident))
+
+    # --- Materiales ---
+    def _build_materiales(self):
+        self.m_buscar, self.m_inactivos = self._buscador(self.tab_mat, 'Buscar por título, código, ISBN o autor:')
+        self.tree_mat = self.app.table(self.tab_mat, ('Código', 'Título', 'Tipo', 'ISBN', 'Año', 'Autor',
+                                                      'Editorial', 'Estado'))
+        for col, ancho in (('Código', 80), ('Título', 220), ('Tipo', 80), ('ISBN', 110), ('Año', 50), ('Estado', 70)):
+            self.tree_mat.column(col, width=ancho)
+        self.tree_mat.configure(height=8)
+        self.tree_mat.bind('<<TreeviewSelect>>', self.seleccionar_material)
+        form = ttk.Frame(self.tab_mat); form.pack(fill='x', pady=12)
+        self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio = (tk.StringVar() for _ in range(4))
+        self.m_tipo = tk.StringVar(value=self.tipos[0])
+        etiquetas = ('Código *', 'Título *', 'Tipo *', 'ISBN', 'Año')
+        for col, texto in enumerate(etiquetas):
+            ttk.Label(form, text=texto).grid(row=0, column=col, sticky='w', padx=(0 if col == 0 else 10, 0))
+        ttk.Entry(form, textvariable=self.m_codigo, width=12).grid(row=1, column=0, sticky='ew')
+        ttk.Entry(form, textvariable=self.m_titulo, width=40).grid(row=1, column=1, sticky='ew', padx=(10, 0))
+        ttk.Combobox(form, textvariable=self.m_tipo, values=self.tipos, state='readonly',
+                     width=12).grid(row=1, column=2, padx=(10, 0))
+        ttk.Entry(form, textvariable=self.m_isbn, width=18).grid(row=1, column=3, padx=(10, 0))
+        ttk.Entry(form, textvariable=self.m_anio, width=6).grid(row=1, column=4, padx=(10, 0))
+        ttk.Label(form, text='Autor').grid(row=2, column=0, sticky='w', pady=(8, 0))
+        ttk.Label(form, text='Editorial').grid(row=2, column=1, sticky='w', padx=(10, 0), pady=(8, 0))
+        self.cb_autor = ttk.Combobox(form, state='readonly', width=30)
+        self.cb_autor.grid(row=3, column=0, sticky='ew')
+        self.cb_editorial = ttk.Combobox(form, state='readonly', width=40)
+        self.cb_editorial.grid(row=3, column=1, sticky='ew', padx=(10, 0))
+        form.columnconfigure(1, weight=1)
+        self._botones(self.tab_mat, self.limpiar_material, self.guardar_material,
+                      self.estado_material, self.eliminar_material)
+        ttk.Label(self.tab_mat, text='Los autores y las editoriales se registran en sus pestañas. '
+                                     'El ISBN es opcional (10 o 13 dígitos, con o sin guiones).').pack(anchor='w', pady=10)
+
+    def seleccionar_material(self, _event=None):
+        sel = self.tree_mat.selection()
+        if not sel:
+            return
+        fila = self.filas_mat.get(int(sel[0]))
+        if not fila:
+            return
+        ident, codigo, titulo, tipo, isbn, anio, _, _, _, autor_id, editorial_id = fila
+        self.material_id = ident
+        self.m_codigo.set(codigo); self.m_titulo.set(titulo); self.m_tipo.set(tipo)
+        self.m_isbn.set(isbn); self.m_anio.set('' if anio is None else str(anio))
+        self.cb_autor.current(self.autor_ids.index(autor_id) if autor_id in self.autor_ids else 0)
+        self.cb_editorial.current(self.editorial_ids.index(editorial_id) if editorial_id in self.editorial_ids else 0)
 
     def limpiar_material(self):
         self.material_id = None
-        for var in (self.m_codigo, self.m_titulo, self.m_anio, self.m_autor, self.m_editorial):
-            var.set("")
-        self.m_tipo.set("Libro")
-        self.tree_materiales.selection_remove(self.tree_materiales.selection())
-
-    def seleccionar_material(self, _event=None):
-        sel = self.tree_materiales.selection()
-        if not sel:
-            return
-        ident = int(self.tree_materiales.item(sel[0], "values")[0])
-        row = self.db.execute("""
-            SELECT id, codigo, titulo, tipo, anio,
-                   COALESCE(autor_id, 0), COALESCE(editorial_id, 0)
-            FROM materiales WHERE id=%s
-        """, (ident,)).fetchone()
-        if not row:
-            return
-        self.material_id = row[0]
-        self.m_codigo.set(row[1])
-        self.m_titulo.set(row[2])
-        self.m_tipo.set(row[3])
-        self.m_anio.set("" if row[4] is None else str(row[4]))
-        self.m_autor.set(next((k for k, v in self.autores_combo.items() if v == row[5]), ""))
-        self.m_editorial.set(next((k for k, v in self.editoriales_combo.items() if v == row[6]), ""))
+        for var in (self.m_codigo, self.m_titulo, self.m_isbn, self.m_anio):
+            var.set('')
+        self.m_tipo.set(self.tipos[0])
+        self.cb_autor.current(0); self.cb_editorial.current(0)
+        self.tree_mat.selection_remove(self.tree_mat.selection())
 
     def guardar_material(self):
-        codigo, titulo = self.m_codigo.get().strip(), self.m_titulo.get().strip()
-        if not codigo or not titulo:
-            messagebox.showwarning("Datos incompletos", "Ingresá el código y el título del material.")
-            return
-        try:
-            anio = int(self.m_anio.get()) if self.m_anio.get().strip() else None
-            autor_id = self.autores_combo.get(self.m_autor.get())
-            editorial_id = self.editoriales_combo.get(self.m_editorial.get())
-            if self.material_id is None:
-                self.db.execute("""
-                    INSERT INTO materiales (codigo, titulo, tipo, anio, autor_id, editorial_id)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (codigo, titulo, self.m_tipo.get(), anio, autor_id, editorial_id))
-            else:
-                self.db.execute("""
-                    UPDATE materiales SET codigo=%s, titulo=%s, tipo=%s, anio=%s,
-                    autor_id=%s, editorial_id=%s WHERE id=%s
-                """, (codigo, titulo, self.m_tipo.get(), anio, autor_id, editorial_id, self.material_id))
-            self.actualizar_todo()
-            self.limpiar_material()
-        except (ValueError, psycopg.Error) as exc:
-            messagebox.showerror("Error al guardar", str(exc))
-
-    def cambiar_estado_material(self):
-        if self.material_id is None:
-            messagebox.showwarning("Seleccioná un material", "Elegí un material de la lista.")
-            return
-        self._cambiar_estado("materiales", self.material_id)
+        autor = self.autor_ids[max(self.cb_autor.current(), 0)]
+        editorial = self.editorial_ids[max(self.cb_editorial.current(), 0)]
+        self.repo.guardar_material(self.m_codigo.get(), self.m_titulo.get(), self.m_tipo.get(), self.m_isbn.get(),
+                                   self.m_anio.get(), autor, editorial, self.material_id)
         self.limpiar_material()
-        self.actualizar_materiales()
+
+    def estado_material(self, activo):
+        if self.material_id is None:
+            messagebox.showinfo('Seleccioná un material', 'Primero seleccioná una fila de la tabla.', parent=self.app)
+            return
+        ident = self.material_id
+        if messagebox.askyesno('Confirmación', ('¿Reactivar' if activo else '¿Desactivar') + ' el material seleccionado?',
+                               parent=self.app):
+            self.limpiar_material()
+            self.app.run(lambda: self.repo.estado_material(ident, activo))
+
+    def eliminar_material(self):
+        titulo = self.m_titulo.get()
+        self._confirmar(self.material_id, f'¿Eliminar el material «{titulo}»?\nEsta acción no se puede deshacer.',
+                        self.repo.eliminar_material, self.limpiar_material)
+
+    # --- Autores ---
+    def _build_autores(self):
+        self.a_buscar, self.a_inactivos = self._buscador(self.tab_aut, 'Buscar por nombre o apellido:')
+        self.tree_aut = self.app.table(self.tab_aut, ('Nombre', 'Apellido', 'Estado'))
+        self.tree_aut.bind('<<TreeviewSelect>>', self.seleccionar_autor)
+        form = ttk.Frame(self.tab_aut); form.pack(fill='x', pady=12)
+        self.a_nombre = tk.StringVar(); self.a_apellido = tk.StringVar()
+        ttk.Label(form, text='Nombre *').grid(row=0, column=0, sticky='w')
+        ttk.Label(form, text='Apellido').grid(row=0, column=1, sticky='w', padx=10)
+        ttk.Entry(form, textvariable=self.a_nombre, width=35).grid(row=1, column=0)
+        ttk.Entry(form, textvariable=self.a_apellido, width=35).grid(row=1, column=1, padx=10)
+        self._botones(self.tab_aut, self.limpiar_autor, self.guardar_autor, self.estado_autor, self.eliminar_autor)
+        ttk.Label(self.tab_aut, text='Un autor con material registrado no se elimina: se desactiva.').pack(anchor='w', pady=10)
+
+    def seleccionar_autor(self, _event=None):
+        sel = self.tree_aut.selection()
+        if sel:
+            self.autor_id = int(sel[0])
+            valores = self.tree_aut.item(sel[0], 'values')
+            self.a_nombre.set(valores[0]); self.a_apellido.set(valores[1])
 
     def limpiar_autor(self):
         self.autor_id = None
-        self.a_nombre.set("")
-        self.a_apellido.set("")
-        self.tree_autores.selection_remove(self.tree_autores.selection())
-
-    def seleccionar_autor(self, _event=None):
-        sel = self.tree_autores.selection()
-        if not sel:
-            return
-        vals = self.tree_autores.item(sel[0], "values")
-        self.autor_id = int(vals[0])
-        self.a_nombre.set(vals[1])
-        self.a_apellido.set(vals[2])
+        self.a_nombre.set(''); self.a_apellido.set('')
+        self.tree_aut.selection_remove(self.tree_aut.selection())
 
     def guardar_autor(self):
-        nombre = self.a_nombre.get().strip()
-        apellido = self.a_apellido.get().strip()
-        if not nombre:
-            messagebox.showwarning("Dato incompleto", "Ingresá el nombre del autor.")
-            return
-        try:
-            if self.autor_id is None:
-                self.db.execute("INSERT INTO autores (nombre, apellido) VALUES (%s, %s)", (nombre, apellido))
-            else:
-                self.db.execute("UPDATE autores SET nombre=%s, apellido=%s WHERE id=%s",
-                                (nombre, apellido, self.autor_id))
-            self.actualizar_autores()
-            self.limpiar_autor()
-        except psycopg.Error as exc:
-            messagebox.showerror("Error al guardar", str(exc))
+        self.repo.guardar_autor(self.a_nombre.get(), self.a_apellido.get(), self.autor_id)
+        self.limpiar_autor()
 
-    def cambiar_estado_autor(self):
+    def estado_autor(self, activo):
         if self.autor_id is None:
-            messagebox.showwarning("Seleccioná un autor", "Elegí un autor de la lista.")
+            messagebox.showinfo('Seleccioná un autor', 'Primero seleccioná una fila de la tabla.', parent=self.app)
             return
-        self._cambiar_estado("autores", self.autor_id)
-        self.actualizar_autores()
+        ident = self.autor_id
+        self.limpiar_autor()
+        self.app.run(lambda: self.repo.estado_autor(ident, activo))
+
+    def eliminar_autor(self):
+        nombre = f'{self.a_nombre.get()} {self.a_apellido.get()}'.strip()
+        self._confirmar(self.autor_id, f'¿Eliminar el autor «{nombre}»?\nEsta acción no se puede deshacer.',
+                        self.repo.eliminar_autor, self.limpiar_autor)
+
+    # --- Editoriales ---
+    def _build_editoriales(self):
+        self.e_buscar, self.e_inactivos = self._buscador(self.tab_edi, 'Buscar por nombre:')
+        self.tree_edi = self.app.table(self.tab_edi, ('Editorial', 'Estado'))
+        self.tree_edi.bind('<<TreeviewSelect>>', self.seleccionar_editorial)
+        form = ttk.Frame(self.tab_edi); form.pack(fill='x', pady=12)
+        self.e_nombre = tk.StringVar()
+        ttk.Label(form, text='Nombre *').grid(row=0, column=0, sticky='w')
+        ttk.Entry(form, textvariable=self.e_nombre, width=60).grid(row=1, column=0)
+        self._botones(self.tab_edi, self.limpiar_editorial, self.guardar_editorial,
+                      self.estado_editorial, self.eliminar_editorial)
+        ttk.Label(self.tab_edi, text='El nombre de la editorial no se repite.').pack(anchor='w', pady=10)
+
+    def seleccionar_editorial(self, _event=None):
+        sel = self.tree_edi.selection()
+        if sel:
+            self.editorial_id = int(sel[0])
+            self.e_nombre.set(self.tree_edi.item(sel[0], 'values')[0])
 
     def limpiar_editorial(self):
         self.editorial_id = None
-        self.e_nombre.set("")
-        self.tree_editoriales.selection_remove(self.tree_editoriales.selection())
-
-    def seleccionar_editorial(self, _event=None):
-        sel = self.tree_editoriales.selection()
-        if not sel:
-            return
-        vals = self.tree_editoriales.item(sel[0], "values")
-        self.editorial_id = int(vals[0])
-        self.e_nombre.set(vals[1])
+        self.e_nombre.set('')
+        self.tree_edi.selection_remove(self.tree_edi.selection())
 
     def guardar_editorial(self):
-        nombre = self.e_nombre.get().strip()
-        if not nombre:
-            messagebox.showwarning("Dato incompleto", "Ingresá el nombre de la editorial.")
-            return
-        try:
-            if self.editorial_id is None:
-                self.db.execute("INSERT INTO editoriales (nombre) VALUES (%s)", (nombre,))
-            else:
-                self.db.execute("UPDATE editoriales SET nombre=%s WHERE id=%s",
-                                (nombre, self.editorial_id))
-            self.actualizar_editoriales()
-            self.limpiar_editorial()
-        except psycopg.Error as exc:
-            messagebox.showerror("Error al guardar", str(exc))
+        self.repo.guardar_editorial(self.e_nombre.get(), self.editorial_id)
+        self.limpiar_editorial()
 
-    def cambiar_estado_editorial(self):
+    def estado_editorial(self, activo):
         if self.editorial_id is None:
-            messagebox.showwarning("Seleccioná una editorial", "Elegí una editorial de la lista.")
+            messagebox.showinfo('Seleccioná una editorial', 'Primero seleccioná una fila de la tabla.', parent=self.app)
             return
-        self._cambiar_estado("editoriales", self.editorial_id)
-        self.actualizar_editoriales()
+        ident = self.editorial_id
+        self.limpiar_editorial()
+        self.app.run(lambda: self.repo.estado_editorial(ident, activo))
 
-    def _cambiar_estado(self, tabla, ident):
-        fila = self.db.execute(f"SELECT activo FROM {tabla} WHERE id=%s", (ident,)).fetchone()
-        if not fila:
-            return
-        self.db.execute(f"UPDATE {tabla} SET activo=%s WHERE id=%s", (not fila[0], ident))
+    def eliminar_editorial(self):
+        self._confirmar(self.editorial_id, f'¿Eliminar la editorial «{self.e_nombre.get()}»?\n'
+                                           'Esta acción no se puede deshacer.',
+                        self.repo.eliminar_editorial, self.limpiar_editorial)
+
+    # --- Actualización de tablas y listas ---
+    def refresh(self):
+        autores = self.repo.autores(self.a_buscar.get(), self.a_inactivos.get())
+        self.tree_aut.delete(*self.tree_aut.get_children())
+        for ident, nombre, apellido, activo in autores:
+            self.tree_aut.insert('', 'end', iid=str(ident), values=(nombre, apellido, estado(activo)))
+        editoriales = self.repo.editoriales(self.e_buscar.get(), self.e_inactivos.get())
+        self.tree_edi.delete(*self.tree_edi.get_children())
+        for ident, nombre, activo in editoriales:
+            self.tree_edi.insert('', 'end', iid=str(ident), values=(nombre, estado(activo)))
+        # Listas de autor y editorial del formulario (todas, marcando las inactivas).
+        autor_sel = self.autor_ids[self.cb_autor.current()] if getattr(self, 'autor_ids', None) and self.cb_autor.current() >= 0 else None
+        edit_sel = self.editorial_ids[self.cb_editorial.current()] if getattr(self, 'editorial_ids', None) and self.cb_editorial.current() >= 0 else None
+        todos = self.repo.autores()
+        self.autor_ids = [None] + [a[0] for a in todos]
+        self.cb_autor['values'] = [SIN_AUTOR] + [f'{a[2]}, {a[1]}'.strip(', ') + ('' if a[3] else ' (inactivo)') for a in todos]
+        todas = self.repo.editoriales()
+        self.editorial_ids = [None] + [e[0] for e in todas]
+        self.cb_editorial['values'] = [SIN_EDITORIAL] + [e[1] + ('' if e[2] else ' (inactiva)') for e in todas]
+        self.cb_autor.current(self.autor_ids.index(autor_sel) if autor_sel in self.autor_ids else 0)
+        self.cb_editorial.current(self.editorial_ids.index(edit_sel) if edit_sel in self.editorial_ids else 0)
+        materiales = self.repo.materiales(self.m_buscar.get(), self.m_inactivos.get())
+        self.filas_mat = {m[0]: m for m in materiales}
+        self.tree_mat.delete(*self.tree_mat.get_children())
+        for m in materiales:
+            self.tree_mat.insert('', 'end', iid=str(m[0]),
+                                 values=(m[1], m[2], m[3], m[4], '' if m[5] is None else m[5], m[6], m[7], estado(m[8])))

@@ -108,6 +108,110 @@ class DatosTest(unittest.TestCase):
         r.guardar_materia('ALG1', 'Algoritmos I', 1, inf)
         self.assertEqual(len(r.materias()), 2)
 
+    def _material(self):
+        """Crea un autor, una editorial y un material; devuelve sus ids."""
+        r = self.repo
+        r.guardar_autor('Gabriel', 'García Márquez')
+        r.guardar_editorial('Cátedra')
+        autor, editorial = r.autores()[0][0], r.editoriales()[0][0]
+        r.guardar_material('lib01', 'Cien años de soledad', 'Libro', '978-84-376-0494-7', '1967', autor, editorial)
+        return autor, editorial, r.materiales()[0][0]
+
+    def test_material_alta_consulta_modificacion(self):
+        r = self.repo
+        autor, editorial, ident = self._material()
+        fila = r.materiales()[0]
+        self.assertEqual(fila[1:9], ('LIB01', 'Cien años de soledad', 'Libro', '9788437604947', 1967,
+                                     'Gabriel García Márquez', 'Cátedra', True))
+        # búsqueda por título, código, ISBN con guiones y autor
+        for texto in ('soledad', 'lib0', '978-84', 'márquez'):
+            self.assertEqual(len(r.materiales(texto)), 1, texto)
+        self.assertEqual(r.materiales('inexistente'), [])
+        # duplicados y validaciones
+        with self.assertRaises(ValueError): r.guardar_material('LIB01', 'Otro', 'Libro', '', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '9788437604947', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '978-84-376-0494-0', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '1200')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', 'dos mil')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Disco', '', '')
+        with self.assertRaises(ValueError): r.guardar_material('', 'Otro', 'Libro', '', '')
+        with self.assertRaises(ValueError): r.guardar_material('LIB02', 'Otro', 'Libro', '', '', 9999)
+        # material sin datos opcionales
+        r.guardar_material('rev01', 'Revista de Informática', 'Revista', '', '')
+        self.assertEqual(len(r.materiales()), 2)
+        # modificación: quitar autor y editorial
+        r.guardar_material('LIB01', 'Cien años de soledad (ed. 2007)', 'Libro', '', '2007', None, None, ident)
+        fila = [m for m in r.materiales() if m[0] == ident][0]
+        self.assertEqual(fila[2:8], ('Cien años de soledad (ed. 2007)', 'Libro', '', 2007, '', ''))
+        # baja lógica
+        r.estado_material(ident, False)
+        self.assertEqual(len(r.materiales(inactive=False)), 1)
+        r.estado_material(ident, True)
+
+    def test_autores_y_editoriales(self):
+        r = self.repo
+        autor, editorial, material = self._material()
+        with self.assertRaises(ValueError): r.guardar_autor('', 'Sin nombre')
+        with self.assertRaises(ValueError): r.guardar_editorial('cátedra')
+        r.guardar_autor('Gabo', 'García Márquez', autor)
+        self.assertEqual(r.autores('gabo')[0][1], 'Gabo')
+        r.estado_editorial(editorial, False)
+        self.assertEqual(r.editoriales(inactive=False), [])
+        # en uso: no se eliminan
+        with self.assertRaises(ValueError): r.eliminar_autor(autor)
+        with self.assertRaises(ValueError): r.eliminar_editorial(editorial)
+        r.eliminar_material(material)
+        r.eliminar_autor(autor)
+        r.eliminar_editorial(editorial)
+        self.assertEqual((r.autores(), r.editoriales(), r.materiales()), ([], [], []))
+        with self.assertRaises(ValueError): r.eliminar_autor(autor)  # ya no existe
+
+    def test_bibliografia(self):
+        r = self.repo
+        _, _, material = self._material()
+        r.guardar_material('LIB02', 'Ingeniería de Software', 'Libro', '', '')
+        otro = [m[0] for m in r.materiales() if m[1] == 'LIB02'][0]
+        r.carrera('INF', 'Informática'); r.carrera('ADM', 'Administración')
+        ids = {c[1]: c[0] for c in r.carreras()}
+        r.guardar_materia('GPI', 'Gestión de Proyectos', 8, ids['INF'])
+        r.guardar_materia('ECO', 'Economía', 1, ids['ADM'])
+        materias = {m[1]: m[0] for m in r.materias()}
+        gpi, eco = materias['GPI'], materias['ECO']
+        r.asociar_bibliografia(gpi, material, 'Básica')
+        r.asociar_bibliografia(gpi, otro, 'Complementaria')
+        r.asociar_bibliografia(eco, material)
+        self.assertEqual(len(r.bibliografia()), 3)
+        self.assertEqual(len(r.bibliografia(materia=gpi)), 2)
+        self.assertEqual(len(r.bibliografia(carrera=ids['ADM'])), 1)
+        self.assertEqual(len(r.bibliografia(query='ingeniería')), 1)
+        self.assertEqual(len(r.bibliografia(query='márquez')), 2)
+        fila = r.bibliografia(materia=gpi)[0]
+        self.assertEqual(fila[1:8], ('Informática', 'GPI', 'Gestión de Proyectos', 8, 'Básica', 'LIB01',
+                                     'Cien años de soledad'))
+        # duplicado, tipo inválido, materia o material inactivos
+        with self.assertRaises(ValueError): r.asociar_bibliografia(gpi, material, 'Complementaria')
+        with self.assertRaises(ValueError): r.asociar_bibliografia(eco, otro, 'Obligatoria')
+        r.estado_materia(eco, False)
+        with self.assertRaises(ValueError): r.asociar_bibliografia(eco, otro)
+        r.estado_materia(eco, True)
+        r.estado_material(otro, False)
+        with self.assertRaises(ValueError): r.asociar_bibliografia(eco, otro)
+        r.estado_material(otro, True)
+        # modificación del tipo
+        ident = fila[0]
+        r.asociar_bibliografia(gpi, material, 'Complementaria', ident)
+        self.assertEqual(r.bibliografia(materia=gpi)[0][5], 'Complementaria')
+        # con bibliografía no se borran la materia ni el material
+        with self.assertRaises(ValueError): r.eliminar_materia(gpi)
+        with self.assertRaises(ValueError): r.eliminar_material(material)
+        # quitar de la bibliografía no borra el material
+        for b in r.bibliografia(materia=gpi):
+            r.quitar_bibliografia(b[0])
+        self.assertEqual(len(r.bibliografia()), 1)
+        self.assertEqual(len(r.materiales()), 2)
+        r.eliminar_materia(gpi)
+        with self.assertRaises(ValueError): r.quitar_bibliografia(ident)  # ya no existe
+
 
 if __name__ == '__main__':
     unittest.main()
