@@ -10,6 +10,8 @@ import psycopg
 from psycopg import sql
 
 from pg_embebido import ErrorEmbebido, PostgresEmbebido, buscar_binarios
+from material import MaterialModule
+from bibliografia import BibliografiaModule
 
 # Carpeta del programa (junto al .exe cuando está empaquetado) y carpeta de recursos.
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
@@ -39,7 +41,60 @@ ALTER TABLE materias ADD COLUMN IF NOT EXISTS semestre INTEGER NOT NULL DEFAULT 
     CHECK (semestre BETWEEN 1 AND 12);
 ALTER TABLE materias ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
 CREATE UNIQUE INDEX IF NOT EXISTS materias_carrera_codigo_uk ON materias (carrera_id, upper(codigo));
+-- Módulo Material: autores, editoriales y material bibliográfico.
+CREATE TABLE IF NOT EXISTS autores (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+    apellido VARCHAR(80) NOT NULL DEFAULT '',
+    activo BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE TABLE IF NOT EXISTS editoriales (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    activo BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE UNIQUE INDEX IF NOT EXISTS editoriales_nombre_uk ON editoriales (upper(nombre));
+CREATE TABLE IF NOT EXISTS materiales (
+    id SERIAL PRIMARY KEY,
+    codigo VARCHAR(20) NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    tipo VARCHAR(20) NOT NULL DEFAULT 'Libro',
+    isbn VARCHAR(13),
+    anio INTEGER CHECK (anio BETWEEN 1450 AND 2100),
+    autor_id INTEGER REFERENCES autores(id),
+    editorial_id INTEGER REFERENCES editoriales(id),
+    activo BOOLEAN NOT NULL DEFAULT TRUE);
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS isbn VARCHAR(13);
+CREATE UNIQUE INDEX IF NOT EXISTS materiales_codigo_uk ON materiales (upper(codigo));
+CREATE UNIQUE INDEX IF NOT EXISTS materiales_isbn_uk ON materiales (isbn) WHERE isbn IS NOT NULL;
+-- Módulo Bibliografía: qué material usa cada materia (básica o complementaria).
+CREATE TABLE IF NOT EXISTS bibliografia (
+    id SERIAL PRIMARY KEY,
+    materia_id INTEGER NOT NULL REFERENCES materias(id),
+    material_id INTEGER NOT NULL REFERENCES materiales(id),
+    tipo VARCHAR(15) NOT NULL DEFAULT 'Básica' CHECK (tipo IN ('Básica', 'Complementaria')),
+    UNIQUE (materia_id, material_id));
 '''
+
+TIPOS_MATERIAL = ('Libro', 'Revista', 'Artículo', 'Tesis', 'Recurso web', 'Otro')
+TIPOS_BIBLIOGRAFIA = ('Básica', 'Complementaria')
+
+
+def normalizar_isbn(texto):
+    """Devuelve el ISBN sin guiones ni espacios (10 o 13 caracteres) o None si está vacío.
+    Verifica el dígito de control; lanza ValueError si el ISBN no es válido."""
+    isbn = ''.join(ch for ch in str(texto or '') if ch not in ' -').upper()
+    if not isbn:
+        return None
+    if len(isbn) == 13 and isbn.isdigit():
+        suma = sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(isbn[:12]))
+        if (10 - suma % 10) % 10 == int(isbn[12]):
+            return isbn
+    elif len(isbn) == 10 and isbn[:9].isdigit() and (isbn[9].isdigit() or isbn[9] == 'X'):
+        suma = sum(int(d) * (10 - i) for i, d in enumerate(isbn[:9]))
+        suma += 10 if isbn[9] == 'X' else int(isbn[9])
+        if suma % 11 == 0:
+            return isbn
+    raise ValueError('El ISBN no es válido. Debe tener 10 o 13 dígitos (con o sin guiones) '
+                     'y un dígito de control correcto. Ejemplo: 978-84-376-0494-7.')
 
 
 def leer_config(path=None):
@@ -199,14 +254,172 @@ class Repository:
         if not borradas:
             raise ValueError('La materia ya no existe.')
 
+    # --- Operaciones comunes (baja lógica y eliminación) ---
+    def _estado(self, tabla, ident, active):
+        with self.db.transaction():
+            self.db.execute(sql.SQL('UPDATE {} SET activo=%s WHERE id=%s').format(sql.Identifier(tabla)),
+                            (bool(active), ident))
 
-# Módulos del Acta de Constitución (EDT 1.1 a 1.4). Los que no están listos
-# muestran el aviso "en desarrollo" hasta que se integre su incremento.
+    def _eliminar(self, tabla, ident, en_uso):
+        try:
+            with self.db.transaction():
+                borradas = self.db.execute(sql.SQL('DELETE FROM {} WHERE id=%s').format(sql.Identifier(tabla)),
+                                           (ident,)).rowcount
+        except psycopg.errors.ForeignKeyViolation:
+            raise ValueError(en_uso) from None
+        if not borradas:
+            raise ValueError('El registro ya no existe.')
+
+    @staticmethod
+    def _texto(valor, campo, maximo, obligatorio=True):
+        valor = (valor or '').strip()
+        if obligatorio and not valor:
+            raise ValueError(f'Completá {campo}.')
+        if len(valor) > maximo:
+            raise ValueError(f'{campo.capitalize()}: máximo {maximo} caracteres.')
+        return valor
+
+    # --- Módulo Material: autores ---
+    def autores(self, query='', inactive=True):
+        return self.db.execute(
+            'SELECT id,nombre,apellido,activo FROM autores '
+            'WHERE (%s OR activo) AND strpos(lower(nombre||\' \'||apellido),lower(%s))>0 '
+            'ORDER BY apellido,nombre', (inactive, query)).fetchall()
+
+    def guardar_autor(self, nombre, apellido, ident=None):
+        nombre = self._texto(nombre, 'el nombre del autor', 80)
+        apellido = self._texto(apellido, 'el apellido del autor', 80, obligatorio=False)
+        with self.db.transaction():
+            if ident is None:
+                self.db.execute('INSERT INTO autores(nombre,apellido) VALUES (%s,%s)', (nombre, apellido))
+            else:
+                self.db.execute('UPDATE autores SET nombre=%s,apellido=%s WHERE id=%s', (nombre, apellido, ident))
+
+    def estado_autor(self, ident, active):
+        self._estado('autores', ident, active)
+
+    def eliminar_autor(self, ident):
+        self._eliminar('autores', ident, 'No se puede eliminar: el autor tiene material registrado. '
+                                         'Podés desactivarlo.')
+
+    # --- Módulo Material: editoriales ---
+    def editoriales(self, query='', inactive=True):
+        return self.db.execute(
+            'SELECT id,nombre,activo FROM editoriales WHERE (%s OR activo) AND strpos(lower(nombre),lower(%s))>0 '
+            'ORDER BY nombre', (inactive, query)).fetchall()
+
+    def guardar_editorial(self, nombre, ident=None):
+        nombre = self._texto(nombre, 'el nombre de la editorial', 120)
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO editoriales(nombre) VALUES (%s)', (nombre,))
+                else:
+                    self.db.execute('UPDATE editoriales SET nombre=%s WHERE id=%s', (nombre, ident))
+        except psycopg.errors.UniqueViolation:
+            raise ValueError('Ya existe una editorial con ese nombre.') from None
+
+    def estado_editorial(self, ident, active):
+        self._estado('editoriales', ident, active)
+
+    def eliminar_editorial(self, ident):
+        self._eliminar('editoriales', ident, 'No se puede eliminar: la editorial tiene material registrado. '
+                                             'Podés desactivarla.')
+
+    # --- Módulo Material: material bibliográfico ---
+    def materiales(self, query='', inactive=True):
+        """Filas: id, código, título, tipo, ISBN, año, autor, editorial, activo, autor_id, editorial_id."""
+        return self.db.execute(
+            "SELECT m.id,m.codigo,m.titulo,m.tipo,COALESCE(m.isbn,''),m.anio,"
+            "COALESCE(trim(a.nombre||' '||a.apellido),''),COALESCE(e.nombre,''),m.activo,m.autor_id,m.editorial_id "
+            'FROM materiales m LEFT JOIN autores a ON a.id=m.autor_id LEFT JOIN editoriales e ON e.id=m.editorial_id '
+            'WHERE (%s OR m.activo) AND (strpos(lower(m.titulo),lower(%s))>0 OR strpos(lower(m.codigo),lower(%s))>0 '
+            "OR strpos(COALESCE(m.isbn,''),%s)>0 OR strpos(lower(COALESCE(a.nombre||' '||a.apellido,'')),lower(%s))>0) "
+            'ORDER BY m.titulo', (inactive, query, query, query.replace('-', '').replace(' ', ''), query)).fetchall()
+
+    def guardar_material(self, codigo, titulo, tipo, isbn, anio, autor=None, editorial=None, ident=None):
+        codigo = self._texto(codigo, 'el código del material', 20).upper()
+        titulo = self._texto(titulo, 'el título del material', 200)
+        if tipo not in TIPOS_MATERIAL:
+            raise ValueError('Elegí un tipo de material de la lista.')
+        isbn = normalizar_isbn(isbn)
+        anio = str(anio or '').strip()
+        if anio:
+            if not anio.isdigit() or not 1450 <= int(anio) <= 2100:
+                raise ValueError('El año debe ser un número entre 1450 y 2100.')
+            anio = int(anio)
+        else:
+            anio = None
+        if autor is not None and not self.db.execute('SELECT 1 FROM autores WHERE id=%s', (autor,)).fetchone():
+            raise ValueError('Seleccioná un autor existente.')
+        if editorial is not None and not self.db.execute('SELECT 1 FROM editoriales WHERE id=%s', (editorial,)).fetchone():
+            raise ValueError('Seleccioná una editorial existente.')
+        datos = (codigo, titulo, tipo, isbn, anio, autor, editorial)
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO materiales(codigo,titulo,tipo,isbn,anio,autor_id,editorial_id) '
+                                    'VALUES (%s,%s,%s,%s,%s,%s,%s)', datos)
+                else:
+                    self.db.execute('UPDATE materiales SET codigo=%s,titulo=%s,tipo=%s,isbn=%s,anio=%s,'
+                                    'autor_id=%s,editorial_id=%s WHERE id=%s', datos + (ident,))
+        except psycopg.errors.UniqueViolation as exc:
+            campo = 'ISBN' if 'isbn' in str(exc) else 'código'
+            raise ValueError(f'Ya existe un material con ese {campo}.') from None
+
+    def estado_material(self, ident, active):
+        self._estado('materiales', ident, active)
+
+    def eliminar_material(self, ident):
+        self._eliminar('materiales', ident, 'No se puede eliminar: el material forma parte de la bibliografía '
+                                            'de una materia. Quitalo primero en el módulo Bibliografía.')
+
+    # --- Módulo Bibliografía: asociación Material–Materia ---
+    def bibliografia(self, carrera=None, materia=None, query=''):
+        """Filas: id, carrera, código materia, materia, semestre, tipo, código material, título,
+        autor, editorial, año, ISBN, materia_id, material_id."""
+        return self.db.execute(
+            "SELECT b.id,c.nombre,ma.codigo,ma.nombre,ma.semestre,b.tipo,m.codigo,m.titulo,"
+            "COALESCE(trim(a.nombre||' '||a.apellido),''),COALESCE(e.nombre,''),m.anio,COALESCE(m.isbn,''),"
+            'b.materia_id,b.material_id '
+            'FROM bibliografia b JOIN materias ma ON ma.id=b.materia_id JOIN carreras c ON c.id=ma.carrera_id '
+            'JOIN materiales m ON m.id=b.material_id LEFT JOIN autores a ON a.id=m.autor_id '
+            'LEFT JOIN editoriales e ON e.id=m.editorial_id '
+            'WHERE (%s::integer IS NULL OR c.id=%s) AND (%s::integer IS NULL OR ma.id=%s) '
+            'AND (strpos(lower(m.titulo),lower(%s))>0 OR strpos(lower(ma.nombre),lower(%s))>0 '
+            "OR strpos(lower(COALESCE(a.nombre||' '||a.apellido,'')),lower(%s))>0) "
+            "ORDER BY c.nombre,ma.semestre,ma.nombre,b.tipo,m.titulo",
+            (carrera, carrera, materia, materia, query, query, query)).fetchall()
+
+    def asociar_bibliografia(self, materia, material, tipo='Básica', ident=None):
+        if tipo not in TIPOS_BIBLIOGRAFIA:
+            raise ValueError('El tipo de bibliografía debe ser Básica o Complementaria.')
+        if not materia or not self.db.execute('SELECT 1 FROM materias WHERE id=%s AND activo', (materia,)).fetchone():
+            raise ValueError('Seleccioná una materia activa.')
+        if not material or not self.db.execute('SELECT 1 FROM materiales WHERE id=%s AND activo', (material,)).fetchone():
+            raise ValueError('Seleccioná un material activo.')
+        try:
+            with self.db.transaction():
+                if ident is None:
+                    self.db.execute('INSERT INTO bibliografia(materia_id,material_id,tipo) VALUES (%s,%s,%s)',
+                                    (materia, material, tipo))
+                else:
+                    self.db.execute('UPDATE bibliografia SET materia_id=%s,material_id=%s,tipo=%s WHERE id=%s',
+                                    (materia, material, tipo, ident))
+        except psycopg.errors.UniqueViolation:
+            raise ValueError('Ese material ya está en la bibliografía de la materia.') from None
+
+    def quitar_bibliografia(self, ident):
+        self._eliminar('bibliografia', ident, '')
+
+
+# Módulos del Acta de Constitución (EDT 1.1 a 1.4). Si alguno se marca como no listo,
+# el menú muestra el aviso "en desarrollo".
 MODULOS = [
     ('facultad', 'Facultad', 'Facultades y asociación Facultad–Carrera', True),
     ('materia', 'Materia', 'Carreras, materias y asociación Carrera–Materia', True),
-    ('material', 'Material', 'Autores, editoriales y material bibliográfico', False),
-    ('bibliografia', 'Bibliografía', 'Asociación Material–Materia, consulta y reporte', False),
+    ('material', 'Material', 'Autores, editoriales y material bibliográfico', True),
+    ('bibliografia', 'Bibliografía', 'Asociación Material–Materia, consulta y reporte', True),
 ]
 
 
@@ -322,6 +535,11 @@ class App(tk.Tk):
         modules.add_command(label='Facultad · Facultades',command=lambda:self.show_facultad(0))
         modules.add_command(label='Facultad · Asociación Facultad–Carrera',command=lambda:self.show_facultad(1))
         modules.add_command(label='Materia · Materias',command=lambda:self.show_materia(0))
+        modules.add_command(label='Material · Materiales',command=lambda:self.show_material(0))
+        modules.add_command(label='Material · Autores',command=lambda:self.show_material(1))
+        modules.add_command(label='Material · Editoriales',command=lambda:self.show_material(2))
+        modules.add_command(label='Bibliografía · Por materia',command=lambda:self.show_bibliografia(0))
+        modules.add_command(label='Bibliografía · Consulta y reporte',command=lambda:self.show_bibliografia(1))
         for key,name,_,ready in MODULOS:
             if not ready:
                 modules.add_command(label=f'{name} (en desarrollo)',command=lambda n=name:self.en_desarrollo(n))
@@ -360,6 +578,9 @@ class App(tk.Tk):
         self.mat=ttk.Frame(self.tabs_mat,padding=16)
         self.tabs_mat.add(self.mat,text='Materias')
         self.build_mat()
+        # Módulos Material y Bibliografía (material.py y bibliografia.py)
+        self.module_material=MaterialModule(self,self,TIPOS_MATERIAL)
+        self.module_biblio=BibliografiaModule(self,self,TIPOS_BIBLIOGRAFIA)
         self.refresh()
         self.show_home()
         self.protocol('WM_DELETE_WINDOW',self.close)
@@ -368,7 +589,8 @@ class App(tk.Tk):
         self.home=ttk.Frame(self,padding=(20,14,20,8))
         # Botones de los módulos en una fila, de izquierda a derecha.
         bar=ttk.Frame(self.home); bar.pack(fill='x')
-        abrir={'facultad':lambda:self.show_facultad(0),'materia':lambda:self.show_materia(0)}
+        abrir={'facultad':lambda:self.show_facultad(0),'materia':lambda:self.show_materia(0),
+               'material':lambda:self.show_material(0),'bibliografia':lambda:self.show_bibliografia(0)}
         for i,(key,name,desc,ready) in enumerate(MODULOS):
             cell=ttk.Frame(bar); cell.grid(row=0,column=i,sticky='nsew',padx=6)
             command=abrir[key] if ready else (lambda n=name:self.en_desarrollo(n))
@@ -434,7 +656,8 @@ class App(tk.Tk):
         super().destroy()
 
     def _pantallas(self):
-        return {'home':self.home,'facultad':self.module,'materia':self.module_mat}
+        return {'home':self.home,'facultad':self.module,'materia':self.module_mat,
+                'material':self.module_material,'bibliografia':self.module_biblio}
 
     def _mostrar(self,screen,titulo):
         for frame in self._pantallas().values():
@@ -458,6 +681,14 @@ class App(tk.Tk):
     def show_materia(self,tab=0):
         self._mostrar('materia','Materia')
         self.tabs_mat.select(tab)
+
+    def show_material(self,tab=0):
+        self._mostrar('material','Material')
+        self.module_material.tabs.select(tab)
+
+    def show_bibliografia(self,tab=0):
+        self._mostrar('bibliografia','Bibliografía')
+        self.module_biblio.tabs.select(tab)
 
     def en_desarrollo(self,name):
         messagebox.showinfo('En desarrollo',f'El módulo {name} está en desarrollo.\nEstará disponible en un próximo incremento.',parent=self)
@@ -573,6 +804,9 @@ class App(tk.Tk):
         for ident,code,name,faculty,active in self.repo.carreras():
             self.career_tree.insert('','end',iid=str(ident),values=(code,name,faculty or 'Sin vínculo',('Activa' if active else 'Inactiva') if faculty else '—'))
         self.refresh_materias()
+        if hasattr(self,'module_biblio'):
+            self.module_material.refresh()
+            self.module_biblio.refresh()
 
     # --- Módulo Materia ---
     def build_mat(self):
@@ -659,10 +893,22 @@ class App(tk.Tk):
             section='MENÚ PRINCIPAL'
         elif self.screen=='materia':
             section='MATERIAS'
+        elif self.screen=='material':
+            section=('MATERIALES','AUTORES','EDITORIALES')[self.module_material.tabs.index(self.module_material.tabs.select())]
+        elif self.screen=='bibliografia':
+            section=('BIBLIOGRAFÍA POR MATERIA','CONSULTA Y REPORTE')[self.module_biblio.tabs.index(self.module_biblio.tabs.select())]
         else:
             section='FACULTADES' if self.tabs.index(self.tabs.select())==0 else 'ASOCIACIONES'
         text.insert('1.0',f'AYUDA DE {section}\n\n'+(RES_DIR/'MANUAL.txt').read_text(encoding='utf-8'))
+        self.section_help=section
+        # Lleva el manual a la sección de la pantalla actual y la resalta.
+        inicio=text.search(rf'^\d+\. {section}$','3.0',regexp=True)
+        if inicio:
+            text.tag_configure('seccion',background=ACENTO,foreground=OSCURO)
+            text.tag_add('seccion',inicio,f'{inicio} lineend')
+            text.yview(inicio)
         text.config(state='disabled')
+        win.bind('<Escape>',lambda e:win.destroy())
 
 
 def _pantalla_inicio():

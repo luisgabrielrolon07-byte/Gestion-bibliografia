@@ -82,9 +82,11 @@ build.bat
 | Archivo | Contenido |
 |---|---|
 | `app.py` | Interfaz (`App`), capa de datos (`Repository`) y arranque |
+| `material.py` | Módulo Material: materiales (con ISBN), autores y editoriales |
+| `bibliografia.py` | Módulo Bibliografía: asociación Material–Materia, consulta y reporte (texto y CSV) |
 | `pg_embebido.py` | PostgreSQL integrado: crea, inicia y detiene el servidor local |
 | `preparar_pgsql.py` | Copia los programas de PostgreSQL para la build |
-| `test_datos.py`, `test_menu.py`, `test_embebido.py` | Pruebas unitarias |
+| `test_datos.py`, `test_menu.py`, `test_embebido.py`, `test_material_bibliografia.py` | Pruebas unitarias |
 | `MANUAL.txt` | Manual de usuario (se abre con F1) |
 | `imagenes/` | Fotos del equipo para el Menú Principal |
 | `bibliografia.spec`, `build.bat` | Empaquetado con PyInstaller |
